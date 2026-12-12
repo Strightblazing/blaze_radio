@@ -49,3 +49,4 @@ cb('signalFinder', function()
     if Radio.toggleFinder then Radio.toggleFinder() else Radio.signalReport() end
 end)
 cb('layoutSave', function(data) Radio.saveLayout(data.layout) end)
+cb('display', function(data) Radio.saveDisplay(data) end)

@@ -508,6 +508,22 @@ function Radio.layout()
     NUI.send('layout', { screen = screenData() })
 end
 
+-- Screen display: dark / light mode and brightness 1-5, saved on the player's PC
+local KVP_DISPLAY = 'blaze_radio:display'
+local function loadDisplay()
+    local ok, data = pcall(json.decode, GetResourceKvpString(KVP_DISPLAY) or '')
+    if not ok or type(data) ~= 'table' then return { mode = 'dark', brightness = 5 } end
+    return { mode = data.mode == 'light' and 'light' or 'dark', brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))) }
+end
+
+function Radio.saveDisplay(data)
+    if type(data) ~= 'table' then return end
+    SetResourceKvp(KVP_DISPLAY, json.encode({
+        mode = data.mode == 'light' and 'light' or 'dark',
+        brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))),
+    }))
+end
+
 function Radio.saveLayout(layout)
     state.layout = false
     if type(layout) == 'table' then
@@ -547,6 +563,7 @@ function Radio.onNuiReady()
         battery = { low = Config.Battery and Config.Battery.Low or 15, critical = Config.Battery and Config.Battery.Critical or 5 },
         finder = { beeps = not Config.SignalFinder or Config.SignalFinder.Beeps ~= false },
         layout = loadLayout(),
+        display = loadDisplay(),
     })
     pushScreen()
     pushHud()

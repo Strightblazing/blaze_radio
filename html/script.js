@@ -858,6 +858,24 @@ function saveNick() {
     closeMenu();
 }
 
+/* ---------- display: dark / light mode and 5 brightness steps (saved per player) ---------- */
+const BRIGHT = [0.45, 0.6, 0.75, 0.9, 1];
+const display = { mode: 'dark', brightness: 5 };
+function applyDisplay() {
+    const tft = el.tft;
+    tft.classList.toggle('light', display.mode === 'light');
+    tft.style.setProperty('--tft-bright', String(BRIGHT[display.brightness - 1] || 1));
+    const mode = $('menu-mode'); if (mode) mode.textContent = display.mode === 'light' ? 'Mode: Light' : 'Mode: Dark';
+    const bar = $('disp-bar'); if (bar) bar.textContent = '▮'.repeat(display.brightness) + '▯'.repeat(5 - display.brightness);
+}
+function setDisplay(change) {
+    Object.assign(display, change);
+    display.brightness = Math.max(1, Math.min(5, Math.round(display.brightness)));
+    if (display.mode !== 'light') display.mode = 'dark';
+    applyDisplay();
+    post('display', { mode: display.mode, brightness: display.brightness });
+}
+
 function menuAction(btn) {
     if (btn.dataset.go) return showView(btn.dataset.go);
     if (btn.dataset.preset) {
@@ -875,6 +893,9 @@ function menuAction(btn) {
         case 'scan': post('scanToggle'); closeMenu(); break;
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
+        case 'displayMode': setDisplay({ mode: display.mode === 'light' ? 'dark' : 'light' }); break;
+        case 'brighter': setDisplay({ brightness: display.brightness + 1 }); break;
+        case 'dimmer': setDisplay({ brightness: display.brightness - 1 }); break;
     }
 }
 
@@ -1244,6 +1265,11 @@ window.addEventListener('message', (event) => {
                 ui.layout = { radio: cfg.layout.radio || null, hud: cfg.layout.hud || null };
             }
             applyScale();
+            if (cfg.display && typeof cfg.display === 'object') {
+                Object.assign(display, { mode: cfg.display.mode === 'light' ? 'light' : 'dark', brightness: Number(cfg.display.brightness) || 5 });
+                display.brightness = Math.max(1, Math.min(5, display.brightness));
+            }
+            applyDisplay();
             break;
         case 'layout':
             enterLayout(data && data.screen);

@@ -509,3 +509,9 @@ body.layout .radio { transition: none; }
     0%, 14%, 100% { background: radial-gradient(ellipse at 40% 35%, #3a4048, #15181c 70%); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .55); }
     6% { background: radial-gradient(ellipse at 40% 35%, #a8e8c0, #2fb86a 50%, #12613a); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 0 1px rgba(0, 0, 0, .55), 0 0 6px rgba(57, 224, 124, .55); }
 }
+
+/* display: brightness dims the whole screen; light mode flips the black glass to a light screen
+   (colours keep their hue). The boot logo is flipped back so it always shows in its own colours. */
+.tft { filter: brightness(var(--tft-bright, 1)); }
+.tft.light { filter: brightness(var(--tft-bright, 1)) invert(1) hue-rotate(180deg); }
+.tft.light .boot { filter: invert(1) hue-rotate(180deg); }
