@@ -5,7 +5,7 @@ lua54 'yes'
 name 'blaze_radio'
 author 'Blaze'
 description 'Blaze Radio - handheld radio with member list HUD for Qbox (pma-voice)'
-version '1.1.0'
+version '1.2.0'
 repository 'Strightblazing/blaze_radio'
 
 shared_scripts {
@@ -51,7 +51,8 @@ files {
     'html/style.css',
     'html/script.js',
     'html/sounds/*.wav',
-    'html/housings/*.svg',
+    'html/housings/*.webp',
+    'html/housings/*.png',
 }
 
 dependencies {

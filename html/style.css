@@ -123,7 +123,7 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .hud-more { font-size: 11px; color: #8a93a0; padding: 2px 0 0 14px; }
 
 /* ---------------- Handheld: CellTowa PX-6 / XG-200 / PX-8 XE ----------------
-   Each model is one drawing (html/housings/*.svg, 330 x 870 design units).
+   The TX-9 is html/housings/case.webp built up at runtime (emblem, emergency button), 330 x 870 design units.
    script.js places the screen, LED and key buttons over it (MODELS). */
 :root {
     --s: 0.62;
