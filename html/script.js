@@ -50,7 +50,8 @@ const TOUCH = {
     chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
     volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
     emer: [205, 282, 30, 18, 5], // over the orange button painted on top of the case (EMER)
-    soft1: [64, 725, 67, 26, 4], soft2: [131, 725, 67, 26, 4], soft3: [198, 725, 67, 26, 4],
+    soft1: [64, 725, 100, 27, 4], soft3: [165, 725, 100, 27, 4], // LIST | MENU (no middle key: the list shows the count, Scan has a tile)
+    x1: [135, 784, 58, 26, 13], // the oval button under the screen: Back
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
 
@@ -294,6 +295,7 @@ function runBoot() {
     const at = (ms, fn) => bootTimers.push(setTimeout(fn, ms));
     box.classList.remove('brand', 'brand-out');
     // 1) Blaze Scriptworks flame lights up, 2) CellTowa self test
+    syncScreenKeys();
     at(80, () => { box.classList.add('brand'); playBoot(); });
     at(1250, () => box.classList.add('brand-out'));
     at(1500, () => { box.classList.remove('brand', 'brand-out'); box.classList.add('show'); });
@@ -302,7 +304,7 @@ function runBoot() {
     at(2350, () => { fill.style.width = '88%'; msg.textContent = ui.screen.encrypted ? 'Keys loaded' : 'Affiliating'; });
     at(2600, () => { fill.style.width = '100%'; msg.textContent = 'Ready'; });
     at(2850, () => box.classList.add('fade'));
-    at(3100, () => box.classList.add('hidden'));
+    at(3100, () => { box.classList.add('hidden'); syncScreenKeys(); });
 }
 // boot when the radio goes from no channel to a channel (power on)
 function checkBoot() {
@@ -714,6 +716,41 @@ function renderMenuSel() {
     });
 }
 
+/* Menu pages fill the screen: rows share the height (bigger rows and text on short pages,
+   compact on long ones). The form pages (channel, nickname) get a big input and big buttons. */
+function fitMenu() {
+    const view = el.menu.querySelector('.menu-view:not(.hidden)');
+    if (!view || el.menu.classList.contains('hidden')) return;
+    const title = view.querySelector('.menu-title');
+    const avail = view.clientHeight - (title ? title.offsetHeight + 6 : 0);
+    if (avail <= 0) return;
+    const rows = [...view.querySelectorAll('.menu-item, .preset-row')].filter((r) => !r.classList.contains('hidden') && r.offsetParent !== null);
+    if (rows.length) {
+        const gap = 3;
+        const h = Math.max(24, Math.min(80, Math.floor((avail - gap * (rows.length - 1)) / rows.length)));
+        view.style.setProperty('--row-h', h + 'px');
+        view.style.setProperty("--row-f", Math.max(15, Math.min(24, Math.round(h * 0.36))) + "px");
+    } else {
+        // form page: input + buttons (the channel page's number pad takes the rest)
+        const pad = view.querySelector('.menu-pad');
+        const h = pad ? Math.max(30, Math.min(44, Math.floor(avail / 7))) : Math.max(32, Math.min(56, Math.floor(avail / 4)));
+        view.style.setProperty('--row-h', h + 'px');
+        view.style.setProperty('--row-f', Math.max(16, Math.min(22, Math.round(h * 0.42))) + 'px');
+    }
+}
+
+// on-screen number pad on the Channel page
+el.menu.addEventListener('click', (e) => {
+    const k = e.target.closest('.menu-key');
+    if (!k) return;
+    e.stopPropagation();
+    click();
+    const inp = el.inChannel;
+    if (k.dataset.k === 'del') inp.value = inp.value.slice(0, -1);
+    else if (inp.value.length < inp.maxLength && !(k.dataset.k === '.' && inp.value.includes('.'))) inp.value += k.dataset.k;
+    inp.focus();
+}, true);
+
 function showView(name) {
     menuView = name;
     el.menu.querySelectorAll('.menu-view').forEach((v) => v.classList.toggle('hidden', v.dataset.view !== name));
@@ -729,6 +766,7 @@ function showView(name) {
         document.activeElement && document.activeElement.blur();
         renderMenuSel();
     }
+    fitMenu();
 }
 
 /* ---------- scan ---------- */
@@ -836,6 +874,7 @@ function openMenu() {
     ui.menuOpen = true;
     menuSel = 0;
     el.menu.classList.remove('hidden');
+    syncScreenKeys();
     showView('home');
 }
 
@@ -843,6 +882,15 @@ function closeMenu() {
     ui.menuOpen = false;
     el.menu.classList.add('hidden');
     document.activeElement && document.activeElement.blur();
+    syncScreenKeys();
+}
+
+// The LIST / MENU keys are invisible buttons over the screen's bottom row: they only work while that
+// row is actually showing (not under the menu or the power-on screen), so you can only press what you see.
+function syncScreenKeys() {
+    const boot = $('boot');
+    const covered = ui.menuOpen || (boot && !boot.classList.contains('hidden'));
+    el.radio.classList.toggle('screen-covered', !!covered);
 }
 
 function joinTyped() {
@@ -985,6 +1033,11 @@ function pressKey(key) {
         case 'emergency': post('emergency'); break;
         case 'scan': post('scanToggle'); break;
         case 'home': if (ui.menuOpen) closeMenu(); else cancelEntry(); break;
+        case 'back': // one step back: menu page -> menu -> closed; off the menu it clears a typed channel
+            if (ui.menuOpen && menuView !== 'home') showView('home');
+            else if (ui.menuOpen) closeMenu();
+            else cancelEntry();
+            break;
     }
 }
 

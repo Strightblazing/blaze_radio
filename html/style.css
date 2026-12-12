@@ -515,3 +515,41 @@ body.layout .radio { transition: none; }
 .tft { filter: brightness(var(--tft-bright, 1)); }
 .tft.light { filter: brightness(var(--tft-bright, 1)) invert(1) hue-rotate(180deg); }
 .tft.light .boot { filter: invert(1) hue-rotate(180deg); }
+
+/* menu fills the screen (script.js fitMenu sets --row-h / --row-f for the open page) */
+.model-case .menu { padding: 8px 8px 6px; }
+.model-case .menu-view { gap: 3px; }
+.model-case .menu-title { font-size: 12px; letter-spacing: 1.5px; margin-bottom: 3px; }
+.model-case .menu-item { flex: 0 0 var(--row-h, 26px); display: flex; align-items: center; font-size: var(--row-f, 16px); line-height: 1; padding: 0 10px; border-radius: 4px; background: #111; border: 1px solid #1c1c1c; }
+.model-case .menu-item.dim { background: transparent; border-color: #1c1c1c; }
+.model-case .menu-item.sel, .model-case .menu-item:hover { background: #0b3a57; border-color: #00a3e0; }
+.model-case .preset-list { display: flex; flex-direction: column; gap: 3px; }
+.model-case .preset-row { flex: 0 0 var(--row-h, 24px); font-size: var(--row-f, 14px); line-height: 1; padding: 0 8px; border-radius: 4px; background: #111; border: 1px solid #1c1c1c; }
+.model-case .preset-row.sel, .model-case .preset-row:hover { background: #0b3a57; border-color: #00a3e0; }
+.model-case .preset-row .p-slot { width: 1.5em; }
+.model-case .preset-row .p-clear { width: 1.3em; height: 1.3em; line-height: 1.3em; }
+.model-case .menu-input { height: var(--row-h, 34px); font-size: var(--row-f, 17px); margin: 6px 0 10px; }
+.model-case .menu-row { gap: 6px; }
+.model-case .menu-btn { flex: 1; height: var(--row-h, 34px); font-size: var(--row-f, 15px); }
+
+/* Back: the oval button under the screen */
+.model-case .hit[data-part="x1"]:hover { background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(0, 163, 224, .45); }
+.model-case .hit[data-part="x1"]:active, .model-case .hit[data-part="x1"].pressed { background: rgba(0, 0, 0, .3); transform: translateY(1px); }
+
+/* Channel page number pad fills the space between the entry box and JOIN / BACK */
+.model-case .menu-pad { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 4px; margin: 0 0 8px; }
+.model-case .menu-key { font: 700 22px var(--f-ui); color: #e8f0f8; background: #141414; border: 1px solid #222; border-radius: 4px; }
+.model-case .menu-key:hover { background: #0b3a57; border-color: #00a3e0; }
+.model-case .menu-key:active { transform: translateY(1px); background: #00699a; }
+.model-case .menu-key.dim { color: #8796a6; }
+.model-case [data-view="channel"] .menu-input { margin: 4px 0 8px; }
+/* Nickname page: centred instead of stuck to the top */
+.model-case [data-view="nickname"] { justify-content: center; }
+.model-case [data-view="nickname"] .menu-title { position: absolute; top: 0; left: 0; right: 0; }
+.model-case [data-view="nickname"] { position: relative; padding-top: 22px; }
+
+/* bottom row: LIST | MENU only */
+.model-case #t-soft-mid { display: none; }
+
+/* screen keys only work while the bottom row is visible (script.js syncScreenKeys) */
+.radio.screen-covered .hit[data-part="soft1"], .radio.screen-covered .hit[data-part="soft3"] { pointer-events: none; }
