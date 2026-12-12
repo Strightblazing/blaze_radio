@@ -9,6 +9,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
 - Channel presets on keypad keys 1–9, saved per character.
+- Scan mode: listen to your preset channels while you stay on your own. When someone talks on a scanned channel you hear them (radio effect) and the screen shows who and where. Push-to-talk always goes to your own channel. Locked channels can only be scanned by jobs allowed on them, or by jobs in that channel's `scan` list (by default EMS/fire can listen to LEO Dispatch, and LEO can listen to EMS Dispatch).
 - Radio nicknames, saved in the database. Call signs come from the Qbox `callsign` metadata.
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
 - Mobile repeaters: on-duty units park a command vehicle and raise its mast (ox_target or `/repeater`). It works as a tower (about 1500 m) until the vehicle moves, the engine stops or the unit goes off duty. Radios linked to it show `RPT · <call sign>`.
@@ -62,6 +63,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | **MENU** | Presets (jump or clear), channel, nickname, move / resize, or power off. ▲ / ▼ and **OK** move through it |
 | **LIST** | Show or hide the member list on the HUD |
 | Orange top button | Emergency button (coming in a later version) |
+| `/radioscan` (or MENU > Scan) | Turn scan on or off (saved). Scans your presets |
 | `/radiohud` | Show or hide the HUD (saved) |
 | `/radiolayout` | Move and resize the radio and the member list: drag to move, scroll to resize (50 to 150%), **Reset** puts them back. Saved on your PC |
 | `/radiosignal` | Your bars, linked tower, nearest tower and coordinates |
@@ -69,7 +71,8 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | `/radiotowers` | Admin: place, list, teleport to and delete towers. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
 
 ## Configuration (`config.lua`)
-- `Config.Channels`: labels, allowed jobs (job names or Qbox job types such as `leo` and `ems`), `encrypted`, and `ignoreTowers` for channels that work anywhere.
+- `Config.Channels`: labels, allowed jobs (job names or Qbox job types such as `leo` and `ems`), `encrypted`, `ignoreTowers` for channels that work anywhere, and `scan` for extra jobs that may listen in with scan mode.
+- `Config.Scan`: turn scan on or off, and the scanned audio volume.
 - `Config.Towers`: tower locations and ranges. The coordinates are approximate. Use `/radiosignal` in game to fine-tune them.
 - `Config.Signal`: turn coverage on or off, and tune the vehicle boosts, the indoor penalty and the static.
 - `Config.Repeaters`: command vehicle spawn codes, jobs, range, deploy time, how far the vehicle can move.

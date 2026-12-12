@@ -23,6 +23,8 @@ const ui = {
     entry: null, // channel being typed on the keypad
     layoutMode: false,
     presets: [], // [slot] = { channel, label, locked } | false
+    scan: { on: false, channels: [] },
+    scanTalkers: new Map(), // id -> { channel, label, name, callsign, static }
     layout: { radio: null, hud: null }, // { x, y } as fractions of the screen, s = size multiplier
 };
 
@@ -93,7 +95,7 @@ function renderLed() {
     let mode = '';
     if (ui.screen.power && !ui.signal.cutOff) {
         if (ui.talking.has(selfId)) mode = 'tx';
-        else if ([...ui.talking].some((id) => id !== selfId)) mode = 'rx';
+        else if ([...ui.talking].some((id) => id !== selfId) || ui.scanTalkers.size) mode = 'rx';
     }
     el.led.classList.toggle('tx', mode === 'tx');
     el.led.classList.toggle('rx', mode === 'rx');
@@ -130,7 +132,13 @@ function renderRx() {
             return;
         }
     }
-    setBanner('', '', 'Monitoring');
+    if (ui.scanTalkers.size) {
+        const t = [...ui.scanTalkers.values()].pop();
+        const who = t.callsign ? `${t.callsign} · ${t.name || ''}` : (t.name || 'Unknown');
+        setBanner('scan', `CH ${t.channel}`, `${who} (${t.label})`);
+        return;
+    }
+    setBanner('', '', ui.scan.on && ui.scan.channels.length ? `Scanning CH ${ui.scan.channels.join(', ')}` : 'Monitoring');
 }
 
 /* ---------- HUD ---------- */
@@ -248,6 +256,7 @@ function updateStatic() {
         for (const [id, lvl] of ui.staticLevels) {
             if (id !== ui.hud.selfId && ui.talking.has(id)) level = Math.max(level, lvl);
         }
+        for (const t of ui.scanTalkers.values()) level = Math.max(level, Number(t.static) || 0);
     }
     const vol = level * cfg.staticVolume * ((ui.screen.volume ?? 7) / 10);
     if (vol <= 0 && !fx.ctx) return;
@@ -296,6 +305,14 @@ function showView(name) {
         document.activeElement && document.activeElement.blur();
         renderMenuSel();
     }
+}
+
+/* ---------- scan ---------- */
+function renderScan() {
+    const st = $('st-scan');
+    st.classList.toggle('hidden', !ui.scan.on);
+    st.classList.toggle('idle', ui.scan.on && ui.scanTalkers.size === 0);
+    $('menu-scan').textContent = `Scan: ${ui.scan.on ? 'on' : 'off'}${ui.scan.on && ui.scan.channels.length ? ` (${ui.scan.channels.length} ch)` : ''}`;
 }
 
 /* ---------- channel presets (slots 1-9) ---------- */
@@ -416,6 +433,7 @@ function menuAction(btn) {
         case 'back': closeMenu(); break;
         case 'power': post('powerOff'); closeMenu(); break;
         case 'layout': closeMenu(); post('layout'); break;
+        case 'scan': post('scanToggle'); closeMenu(); break;
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
     }
@@ -726,6 +744,19 @@ window.addEventListener('message', (event) => {
         case 'layout':
             enterLayout(data && data.screen);
             break;
+        case 'scan':
+            ui.scan = { on: !!(data && data.on), channels: (data && data.channels) || [] };
+            if (!ui.scan.on) ui.scanTalkers.clear();
+            renderScan();
+            renderRx();
+            updateStatic();
+            break;
+        case 'scanTalk':
+            if (data && data.talking) ui.scanTalkers.set(data.id, data); else if (data) ui.scanTalkers.delete(data.id);
+            renderScan();
+            renderRx();
+            updateStatic();
+            break;
         case 'presets':
             // Lua sends slots 1-9 as a JSON array (index 0 = slot 1)
             ui.presets = Array.isArray(data) ? [null, ...data] : [];
@@ -776,6 +807,8 @@ window.addEventListener('message', (event) => {
             updateStatic();
             break;
         case 'talkReset':
+            ui.scanTalkers.clear();
+            renderScan();
             ui.staticLevels.clear();
             ui.talking.clear();
             ui.talkOrder = [];

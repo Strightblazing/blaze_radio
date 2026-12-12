@@ -19,12 +19,14 @@ client_scripts {
     'client/repeater.lua',
     'client/jammer.lua',
     'client/towers.lua',
+    'client/scan.lua',
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'server/main.lua',
     'server/sites.lua',
+    'server/scan.lua',
 }
 
 ui_page 'html/index.html'

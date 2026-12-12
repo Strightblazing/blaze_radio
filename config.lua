@@ -142,18 +142,30 @@ Config.TowerPlacement = {
 }
 
 --[[
+    Scan: the radio listens to the channels in your presets (keypad 1-9) while you stay on your own channel.
+    When someone talks on a scanned channel you hear them with the radio effect; your push-to-talk always
+    goes to your own channel. Toggle with MENU > Scan or /radioscan.
+    Locked channels can only be scanned by jobs allowed on them, or by jobs in that channel's scan list.
+]]
+Config.Scan = {
+    Enabled = true,
+    Volume = 0.8,  -- scanned audio relative to your radio volume (0.0 - 1.0)
+}
+
+--[[
     Listed channels. Anything not listed is open to everyone and shows as "CH <number>".
       label     = name on the HUD and screen
       jobs      = job names (or Qbox job types, e.g. 'leo', 'ems') allowed on it. Leave out for an open channel.
       encrypted = shows "Encrypted" and a lock icon on the HUD
       ignoreTowers = true makes a channel work anywhere (no signal checks, no static)
+      scan      = extra jobs (names or types) that may LISTEN to this channel with scan mode, but not join it
 ]]
 Config.Channels = {
-    [1]   = { label = 'LEO Dispatch',  jobs = { 'police', 'bcso', 'sasp' },      encrypted = true },
+    [1]   = { label = 'LEO Dispatch',  jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, scan = { 'ems', 'ambulance', 'firefighter' } },
     [2]   = { label = 'LEO Tac 1',     jobs = { 'police', 'bcso', 'sasp' },      encrypted = true },
     [3]   = { label = 'Fire Ops 1',    jobs = { 'firefighter', 'ambulance' },    encrypted = true },
     [3.5] = { label = 'Fire Ops 2',    jobs = { 'firefighter', 'ambulance' },    encrypted = true },
-    [4]   = { label = 'EMS Dispatch',  jobs = { 'ambulance', 'firefighter' },    encrypted = true },
+    [4]   = { label = 'EMS Dispatch',  jobs = { 'ambulance', 'firefighter' },    encrypted = true, scan = { 'leo' } },
     [5]   = { label = 'Interop',       jobs = { 'leo', 'ems' },                  encrypted = true },
     [10]  = { label = 'Tow / Mech',    jobs = { 'mechanic', 'tow' } },
     [20]  = { label = 'Public Simplex' },
@@ -198,6 +210,13 @@ function Config.JobInList(job, list)
         if job.name == list[i] or (job.type and job.type == list[i]) then return true end
     end
     return false
+end
+
+-- Can this job listen to ch with scan mode? (open channels: anyone)
+function Config.CanScan(ch, job)
+    if Config.JobAllowed(ch, job) then return true end
+    local cfg = Config.Channels[ch]
+    return cfg ~= nil and cfg.scan ~= nil and Config.JobInList(job, cfg.scan)
 end
 
 -- job = Qbox PlayerData.job

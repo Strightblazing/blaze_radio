@@ -2,6 +2,11 @@
 -- The member list here is the source of truth: channel -> { [source] = { name, callsign } }
 
 local members = {}        -- [channel] = { [src] = { name = string, callsign = string } }
+
+-- For server/scan.lua: name + call sign of a member
+function RadioMemberInfo(ch, src)
+    return members[ch] and members[ch][src] or nil
+end
 local playerChannel = {}  -- [src] = channel
 local nicknames = {}      -- [citizenid] = string | false (cache)
 local lastNickChange = {} -- [src] = os.time()
@@ -143,6 +148,7 @@ local function applyState(src)
         members[ch] = members[ch] or {}
         members[ch][src] = { name = info.name, callsign = info.callsign }
         sendChannel(ch)
+        TriggerEvent('blaze_radio:server:joinedChannel', src, ch, old)
         return
     end
 

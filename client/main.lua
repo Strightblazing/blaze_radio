@@ -102,6 +102,16 @@ local function pushPresets()
 end
 Radio.pushPresets = pushPresets
 
+-- Channels saved in presets, in slot order (scan list)
+function Radio.presetChannels()
+    local out = {}
+    loadPresets()
+    for slot = 1, 9 do
+        if presets[slot] then out[#out + 1] = presets[slot] end
+    end
+    return out
+end
+
 local function screenData()
     local ch = state.target or state.channel
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
@@ -228,6 +238,7 @@ function Radio.savePreset(slot)
     savePresets()
     notify(('Saved %s to preset %d.'):format(Config.ChannelLabel(state.channel), slot), 'success')
     pushPresets()
+    if Radio.onPresetsChanged then Radio.onPresetsChanged() end
     pushScreen()
 end
 
@@ -245,6 +256,7 @@ function Radio.clearPreset(slot)
     savePresets()
     notify(('Preset %d cleared.'):format(slot), 'inform')
     pushPresets()
+    if Radio.onPresetsChanged then Radio.onPresetsChanged() end
     pushScreen()
 end
 
@@ -411,6 +423,7 @@ function Radio.onNuiReady()
     pushHud()
     pushPresets()
     if Radio.pushSignal then Radio.pushSignal() end
+    if Radio.pushScan then Radio.pushScan() end
 end
 
 -- ox_inventory: client = { export = 'blaze_radio.useRadio' }
