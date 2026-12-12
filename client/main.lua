@@ -456,6 +456,7 @@ end)
 ---------------------------------------------------------------------
 function Radio.open()
     if state.open then return end
+    if Radio.finderOnRadio and Radio.finderOnRadio() then Radio.stopFinder(true) end -- radio key ends the finder game
     if not hasRadio() then
         notify('You need a radio.', 'error')
         return
@@ -467,6 +468,14 @@ function Radio.open()
     if Radio.setHolding then Radio.setHolding(true) end
     pushPresets()
     refreshProfile()
+end
+
+-- Let go of the mouse but leave the radio on screen (the signal finder game runs on it)
+function Radio.release()
+    if not state.open then return end
+    state.open = false
+    NUI.focus(false)
+    if Radio.setHolding then Radio.setHolding(false) end
 end
 
 function Radio.close()

@@ -133,6 +133,40 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Signal finder game (started from the radio): radar, arrow to the nearest tower, lock-on -->
+                    <div id="tf" class="tf hidden">
+                        <div class="tf-head"><span class="tf-title">SIGNAL FINDER</span><span id="tf-time" class="tf-time">0:00</span></div>
+                        <div class="tf-radar">
+                            <div class="tf-sweep"></div>
+                            <svg viewBox="0 0 160 160" aria-hidden="true">
+                                <circle class="tf-ring" cx="80" cy="80" r="72"/>
+                                <circle class="tf-ring" cx="80" cy="80" r="49"/>
+                                <circle class="tf-ring" cx="80" cy="80" r="26"/>
+                                <path class="tf-cross" d="M80 6V154M6 80H154"/>
+                                <path class="tf-fwd" d="M80 3 85 11H75Z"/>
+                                <circle class="tf-lock-bg" cx="80" cy="80" r="77"/>
+                                <circle id="tf-lock" class="tf-lock" cx="80" cy="80" r="77" pathLength="100" transform="rotate(-90 80 80)"/>
+                                <g id="tf-blip-g"><circle id="tf-blip" class="tf-blip" cx="80" cy="20" r="5"/><circle id="tf-blip-ping" class="tf-blip-ping" cx="80" cy="20" r="5"/></g>
+                                <g id="tf-arrow"><path class="tf-arrow" d="M80 34 93 92 80 82 67 92Z"/></g>
+                                <circle class="tf-hub" cx="80" cy="80" r="4"/>
+                            </svg>
+                        </div>
+                        <div class="tf-dist"><b id="tf-dist">--</b><span id="tf-target">Searching...</span></div>
+                        <div id="tf-trend" class="tf-trend">SEARCHING</div>
+                        <div class="tf-meter">
+                            <span id="tf-bars" class="bars tf-bars b0"><i></i><i></i><i></i><i></i></span>
+                            <div class="tf-bar"><i id="tf-fill"></i></div>
+                            <span id="tf-pct" class="tf-pct">0%</span>
+                        </div>
+                        <div id="tf-hint" class="tf-hint">Face the tower with 4 bars to lock on</div>
+                        <div id="tf-done" class="tf-done hidden">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <b>SIGNAL LOCKED</b>
+                            <span id="tf-done-time">0:00</span>
+                            <i id="tf-done-best"></i>
+                        </div>
+                    </div>
+
                     <div id="boot" class="boot hidden">
                         <div class="boot-brand">
                             <div class="boot-glow"></div>

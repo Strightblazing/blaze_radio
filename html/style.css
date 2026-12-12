@@ -553,3 +553,50 @@ body.layout .radio { transition: none; }
 
 /* screen keys only work while the bottom row is visible (script.js syncScreenKeys) */
 .radio.screen-covered .hit[data-part="soft1"], .radio.screen-covered .hit[data-part="soft3"] { pointer-events: none; }
+
+/* ---------------- Signal finder game on the radio screen ---------------- */
+.tf { position: absolute; inset: 0; z-index: 2; background: #000; color: #e8f0f8; display: flex; flex-direction: column; padding: 6px 8px 8px; --tc: #00a3e0; }
+.tf.weak { --tc: #f1c25b; } .tf.strong { --tc: #37d67a; } .tf.jammed { --tc: #e05a5a; }
+.tf-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; color: #00a3e0; border-bottom: 1px solid #222; padding-bottom: 4px; }
+.tf-time { font: 700 12px Consolas, 'Courier New', monospace; color: #fff; letter-spacing: 0; }
+.tf-radar { position: relative; width: 168px; height: 168px; margin: 8px auto 4px; flex-shrink: 0; }
+.tf-radar svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tf-sweep { position: absolute; inset: 9px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, transparent 300deg, color-mix(in srgb, var(--tc) 35%, transparent) 360deg); animation: tfSweep 2.4s linear infinite; }
+@keyframes tfSweep { to { transform: rotate(360deg); } }
+.tf-ring { fill: none; stroke: #1d2a33; stroke-width: 1; }
+.tf-cross { stroke: #141d24; stroke-width: 1; }
+.tf-fwd { fill: #8796a6; }
+.tf-lock-bg { fill: none; stroke: #17191b; stroke-width: 4; }
+.tf-lock { fill: none; stroke: #37d67a; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 4px rgba(55, 214, 122, .7)); }
+.tf-arrow { fill: var(--tc); filter: drop-shadow(0 0 5px var(--tc)); transition: fill .3s; }
+.tf-hub { fill: #e8f0f8; }
+.tf-blip { fill: var(--tc); }
+.tf-blip-ping { fill: none; stroke: var(--tc); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tf.ping .tf-blip-ping { animation: tfPing .5s ease-out; }
+@keyframes tfPing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+.tf.jammed .tf-arrow, .tf.jammed #tf-blip-g { visibility: hidden; }
+.tf.jammed .tf-radar { animation: emerpulse .6s ease-in-out infinite; }
+.tf-dist { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.tf-dist b { font-size: 24px; font-weight: 800; }
+.tf-dist span { font-size: 11px; color: #a9b0b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tf-trend { align-self: center; margin: 6px 0; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; background: #161616; color: #a9b0b8; }
+.tf-trend.warm { background: #4a3a0e; color: #ffd36b; } .tf-trend.cold { background: #3a1515; color: #ff8b8b; }
+.tf-trend.hot { background: #123d27; color: #7dffb0; animation: talkpulse .6s ease-in-out infinite alternate; }
+.tf-meter { display: flex; align-items: center; gap: 6px; }
+.tf-bars { color: var(--tc); height: 12px; }
+.tf-bar { flex: 1; height: 8px; border-radius: 4px; background: #161616; overflow: hidden; }
+.tf-bar i { display: block; height: 100%; width: 0; background: var(--tc); box-shadow: 0 0 8px var(--tc); transition: width .2s linear; }
+.tf-pct { font: 700 11px Consolas, 'Courier New', monospace; min-width: 30px; text-align: right; }
+.tf-hint { margin-top: auto; text-align: center; font-size: 11px; color: #8796a6; }
+.tf.locking .tf-hint { color: #7dffb0; }
+.tf-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(0, 0, 0, .82); animation: tfIn .35s ease-out; }
+.tf-done svg { width: 64px; height: 64px; color: #37d67a; filter: drop-shadow(0 0 10px rgba(55, 214, 122, .8)); }
+.tf-done b { font-size: 16px; letter-spacing: 2px; color: #7dffb0; }
+.tf-done span { font: 800 26px Consolas, 'Courier New', monospace; }
+.tf-done i { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #ffd36b; }
+@keyframes tfIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+/* while the game runs nothing on the radio is pressable (the mouse is free for the game) */
+.radio.finder-game .hit { pointer-events: none; }
+
+/* long channel names wrap onto two lines (script.js setLabel) */
+.model-case #t-label.two { white-space: normal; line-height: 1.08; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; }

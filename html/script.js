@@ -225,17 +225,26 @@ function buildCase() {
 }
 
 let currentModel = null;
-// big channel name: shrink long names to fit instead of cutting them off (28 px down to 17 px)
+// big channel name: always the whole name. One line, shrinking 28 -> 18 px; still too long ->
+// two lines, shrinking 22 -> 13 px (e.g. "San Andreas Fire Department"); only then is the 2nd line cut.
 function setLabel(text) {
-    el.label.textContent = text;
-    let size = 28;
-    el.label.style.fontSize = size + 'px';
-    if (!el.label.clientWidth) return; // radio hidden: measured again when it opens
-    // measure the text itself (whole-pixel widths miss a fraction-of-a-pixel overflow)
-    const fits = () => { const r = document.createRange(); r.selectNodeContents(el.label); return r.getBoundingClientRect().width <= el.label.getBoundingClientRect().width - 0.5; };
-    while (size > 17 && !fits()) {
-        size -= 1;
-        el.label.style.fontSize = size + 'px';
+    const L = el.label;
+    L.textContent = text;
+    L.classList.remove('two');
+    L.style.fontSize = '28px';
+    if (!L.clientWidth) return; // radio hidden: measured again when it opens
+    const scale = L.getBoundingClientRect().width / L.offsetWidth || 1; // the radio is CSS-scaled
+    const box = () => { const r = document.createRange(); r.selectNodeContents(L); return r.getBoundingClientRect(); };
+    const width = L.clientWidth * scale - 0.5;
+    for (let size = 28; size >= 18; size--) {
+        L.style.fontSize = size + 'px';
+        if (box().width <= width) return;
+    }
+    L.classList.add('two');
+    for (let size = 22; size >= 13; size--) {
+        L.style.fontSize = size + 'px';
+        const b = box();
+        if (b.width <= width && b.height <= size * 1.08 * 2 * scale + 1) return;
     }
 }
 const TFT_W = 200; // keep in step with .tft width in style.css
@@ -370,10 +379,117 @@ function finderTick() {
         if (s >= 0.97) wait = 70;                        // right on top of it: near solid tone
     }
     $('finder').classList.add('ping');
-    setTimeout(() => $('finder').classList.remove('ping'), 60);
+    $('tf').classList.add('ping');
+    setTimeout(() => { $('finder').classList.remove('ping'); $('tf').classList.remove('ping'); }, 60);
+    if (TF.locked) { finder.timer = null; return; } // locked: quiet
     finder.timer = setTimeout(finderTick, wait);
 }
+/* ---------- signal finder GAME on the radio screen (started from the radio) ----------
+   Arrow points at the nearest tower (relative to where you look), the blip sits on the radar by distance,
+   WARMER / COLDER compares the signal now to a second ago. Face the tower with 4 bars and the lock ring
+   fills (2.5 s); let it slip and it drains. Locked: result + best time, then the radio goes away. */
+const TF = { on: false, d: null, start: 0, angle: 0, prog: 0, locked: false, hist: [], raf: 0, last: 0 };
+const TF_BEST_KEY = 'blaze_radio_finder_best';
+const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const wrap180 = (a) => ((a + 540) % 360) - 180;
+
+function tfShow(on) {
+    $('tf').classList.toggle('hidden', !on);
+    if (on && !TF.on) {
+        Object.assign(TF, { on: true, start: performance.now(), prog: 0, locked: false, hist: [], last: performance.now() });
+        $('tf-done').classList.add('hidden');
+        $('tf').classList.remove('locked');
+        TF.raf = requestAnimationFrame(tfFrame);
+    }
+    if (!on) { TF.on = false; TF.d = null; cancelAnimationFrame(TF.raf); }
+    el.radio.classList.toggle('finder-game', on);
+}
+
+function renderRadioFinder(d) {
+    tfShow(true);
+    TF.d = d;
+    const s = Math.max(0, Math.min(1, Number(d.strength) || 0));
+    const now = performance.now();
+    TF.hist.push({ t: now, s });
+    while (TF.hist.length && now - TF.hist[0].t > 1200) TF.hist.shift();
+    const box = $('tf');
+    box.classList.toggle('jammed', !!d.jammed);
+    box.classList.toggle('weak', !d.jammed && (d.bars || 0) <= 2);
+    box.classList.toggle('strong', !d.jammed && (d.bars || 0) >= 4);
+    $('tf-bars').className = 'bars tf-bars b' + (d.jammed ? 0 : (d.bars || 0));
+    $('tf-pct').textContent = d.jammed ? '--' : Math.round(s * 100) + '%';
+    $('tf-fill').style.width = (d.jammed ? 0 : Math.round(s * 100)) + '%';
+    if (d.target && !d.jammed) {
+        $('tf-dist').textContent = d.dist >= 1000 ? (d.dist / 1000).toFixed(1) + ' km' : d.dist + ' m';
+        $('tf-target').textContent = d.target + ' · ' + d.compass;
+        // blip: nearer the middle the closer you are
+        const r = 18 + 54 * Math.min(1, (Number(d.dist) || 0) / 1500);
+        $('tf-blip').setAttribute('cy', 80 - r);
+        $('tf-blip-ping').setAttribute('cy', 80 - r);
+    } else {
+        $('tf-dist').textContent = '--';
+        $('tf-target').textContent = d.jammed ? 'Jammer nearby' : 'No towers';
+    }
+    // trend: compare with a second ago
+    let trend = 'SEARCHING', cls = '';
+    if (d.jammed) { trend = 'JAMMED'; cls = 'cold'; }
+    else if (TF.hist.length > 3) {
+        const diff = s - TF.hist[0].s;
+        if ((d.bars || 0) >= 4) { trend = 'HOT'; cls = 'hot'; }
+        else if (diff > 0.01) { trend = 'WARMER ▲'; cls = 'warm'; }
+        else if (diff < -0.01) { trend = 'COLDER ▼'; cls = 'cold'; }
+        else { trend = 'STEADY'; cls = ''; }
+    }
+    const tr = $('tf-trend');
+    tr.textContent = trend;
+    tr.className = 'tf-trend ' + cls;
+    if (!finder.timer) finderTick();
+}
+
+function tfFrame(now) {
+    if (!TF.on) return;
+    const dt = Math.min(100, now - TF.last);
+    TF.last = now;
+    const d = TF.d;
+    if (!TF.locked) $('tf-time').textContent = fmtTime(now - TF.start);
+    if (d && d.target && !d.jammed) {
+        // ease the arrow along the shortest way round
+        TF.angle += wrap180((Number(d.arrow) || 0) - TF.angle) * Math.min(1, dt / 120);
+        $('tf-arrow').setAttribute('transform', 'rotate(' + TF.angle.toFixed(1) + ' 80 80)');
+        $('tf-blip-g').setAttribute('transform', 'rotate(' + TF.angle.toFixed(1) + ' 80 80)');
+        // lock-on: 4 bars and facing the tower (within 25 degrees)
+        if (!TF.locked) {
+            const facing = Math.abs(wrap180(Number(d.arrow) || 0)) <= 25;
+            const ok = (d.bars || 0) >= 4 && facing;
+            TF.prog = Math.max(0, Math.min(1, TF.prog + (ok ? dt / 2500 : -dt / 1500)));
+            $('tf').classList.toggle('locking', ok);
+            $('tf-hint').textContent = ok ? 'Hold steady...' : ((d.bars || 0) >= 4 ? 'Turn to face the tower' : 'Follow the arrow: get 4 bars');
+            if (TF.prog >= 1) tfLocked(now);
+        }
+    }
+    $('tf-lock').style.strokeDashoffset = String(100 - TF.prog * 100);
+    TF.raf = requestAnimationFrame(tfFrame);
+}
+
+function tfLocked(now) {
+    TF.locked = true;
+    const ms = Math.round(now - TF.start);
+    let best = null;
+    try { best = Number(localStorage.getItem(TF_BEST_KEY)) || null; } catch (e) { /* ignore */ }
+    const isBest = !best || ms < best;
+    if (isBest) { try { localStorage.setItem(TF_BEST_KEY, String(ms)); } catch (e) { /* ignore */ } best = ms; }
+    $('tf').classList.add('locked');
+    $('tf').classList.remove('locking');
+    $('tf-done-time').textContent = fmtTime(ms);
+    $('tf-done-best').textContent = isBest ? 'NEW BEST!' : 'Best ' + fmtTime(best);
+    $('tf-done').classList.remove('hidden');
+    [880, 1320, 1760].forEach((f, i) => setTimeout(() => finderBeep(f, 0.09), i * 110));
+    post('finderLocked', { ms, best: isBest });
+}
+
 function renderFinder(d) {
+    if (d && d.on && d.view === 'radio') { $('finder').classList.add('hidden'); finder.on = true; finder.data = d; return renderRadioFinder(d); }
+    if (TF.on) tfShow(false);
     const box = $('finder');
     if (!d || !d.on) {
         finder.on = false; finder.data = null; finder.peak = 0;

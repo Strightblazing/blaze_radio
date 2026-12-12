@@ -8,6 +8,7 @@ local F = Config.SignalFinder or {}
 if not F.Enabled then return end
 
 local active = false
+local onRadio = false -- started from the radio: the radio's screen runs the finder game (radio stays up, mouse free)
 local talking = false
 local anim = nil -- { dict, clip, prop }
 
@@ -129,15 +130,24 @@ local function stop(quiet)
     stopAnim()
     clearCircles()
     NUI.send('finder', { on = false })
+    if onRadio and not Radio.state.open then NUI.send('close') end -- the radio was only up for the game
+    onRadio = false
     if not quiet then notify('Signal finder off.') end
 end
 
-local function start()
+local function start(fromRadio)
     if active then return end
     if Radio.hasRadio and not Radio.hasRadio() then return notify('You need a radio.', 'error') end
-    if Radio.state.open then Radio.close() end
+    onRadio = fromRadio == true
+    if Radio.state.open then
+        if onRadio then Radio.release() else Radio.close() end
+    end
     active = true
-    notify(('Walk around: the faster it beeps, the better the signal. /radiosignal again to stop.'), 'inform')
+    if onRadio then
+        notify('Find the nearest tower: follow the arrow, face it with 4 bars to lock on. Radio key to stop.', 'inform')
+    else
+        notify(('Walk around: the faster it beeps, the better the signal. /radiosignal again to stop.'), 'inform')
+    end
 
     -- reading: measure, push to the meter
     CreateThread(function()
@@ -147,7 +157,7 @@ local function start()
             if Radio.hasRadio and not Radio.hasRadio() then stop(true) break end
             local strength, tower, nearest, dist, jam = Radio.measureSignal()
             local pos = GetEntityCoords(cache.ped)
-            local target = tower or nearest
+            local target = nearest or tower -- always point at the nearest tower
             updateCircles(jam ~= 'jammed' and tower or nil)
             local data = {
                 on = true,
@@ -156,6 +166,7 @@ local function start()
                 jammed = jam == 'jammed',
                 fringe = jam == 'fringe',
                 tower = tower and (tower.short or tower.label) or nil,
+                view = onRadio and 'radio' or nil,
             }
             if target and jam ~= 'jammed' then
                 local b = bearing(pos, target.coords)
@@ -164,10 +175,10 @@ local function start()
                 data.dist = math.floor(#(pos.xy - target.coords.xy))
                 data.compass = COMPASS[math.floor((b + 22.5) / 45) % 8 + 1]
                 data.arrow = (b + cam) % 360 -- direction on screen, relative to where you're looking
-                data.linked = tower ~= nil
+                data.linked = tower ~= nil and tower == target
             end
             NUI.send('finder', data)
-            Wait(F.Interval or 250)
+            Wait(onRadio and math.min(F.Interval or 250, 100) or (F.Interval or 250)) -- radio game: smooth arrow
         end
     end)
 
@@ -203,10 +214,22 @@ local function start()
     end)
 end
 
-function Radio.toggleFinder()
-    if active then stop() else start() end
+function Radio.toggleFinder(fromRadio)
+    if active then stop() else start(fromRadio) end
 end
 Radio.finderActive = function() return active end
+Radio.finderOnRadio = function() return active and onRadio end
+Radio.stopFinder = function(quiet) stop(quiet) end
+
+-- the radio game locked on: show the result for a moment, then put the radio away
+function Radio.finderLocked(ms, best)
+    if not (active and onRadio) then return end
+    local t = math.floor((tonumber(ms) or 0) / 1000)
+    local text = ('Signal locked in %d:%02d.'):format(t // 60, t % 60)
+    if best then text = text .. ' New best!' end
+    notify(text, 'success')
+    SetTimeout(4000, function() if active and onRadio then stop(true) end end)
+end
 
 -- talking: the talk animation takes over, the finder's comes back after
 AddEventHandler('pma-voice:radioActive', function(on) talking = on == true end)

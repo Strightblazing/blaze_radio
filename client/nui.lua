@@ -45,8 +45,8 @@ cb('talkStyle', function()
     Radio.openTalkStyleMenu()
 end)
 cb('signalFinder', function()
-    Radio.close()
-    if Radio.toggleFinder then Radio.toggleFinder() else Radio.signalReport() end
+    if Radio.toggleFinder then Radio.toggleFinder(true) else Radio.close() Radio.signalReport() end -- the game runs on the radio
 end)
+cb('finderLocked', function(data) if Radio.finderLocked then Radio.finderLocked(data.ms, data.best) end end)
 cb('layoutSave', function(data) Radio.saveLayout(data.layout) end)
 cb('display', function(data) Radio.saveDisplay(data) end)
