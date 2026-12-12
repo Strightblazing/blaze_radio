@@ -85,7 +85,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Repeaters`: command vehicle spawn codes, jobs, range, deploy time, how far the vehicle can move.
 - `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
 - `Config.TowerPlacement`: admin ace, default range, prop draw distance and the prop list in the picker (any GTA model name also works).
-- `Config.AgencyTags`: the agency printed on the radio's battery ID plate, by job.
+- `Config.AgencyTags`: the agency shown on the radio's screen (zone line), by job.
 - `Config.RadioModels`: which handheld each job carries (`px6`, `xg200`, `px8`), plus the default.
 - `Config.Boot`: the power-on screen and its chirp, each on or off.
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, and the GTA-prop fallback. `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.

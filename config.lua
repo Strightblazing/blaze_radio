@@ -90,7 +90,7 @@ Config.PazeeeStyles = {
     { id = 'pradioo', label = 'Watch, left', dict = 'pazeee@radioo@animations', clip = 'pazeee@radioo@clip' },
 }
 
--- Agency printed on the radio's asset tag, by job name (or Qbox job type). Anyone else gets a personal radio tag.
+-- Agency shown on the radio's screen (zone line), by job name (or Qbox job type).
 Config.AgencyTags = {
     police = 'LSPD',
     bcso = 'BCSO',

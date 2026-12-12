@@ -103,7 +103,7 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 
 /* ---------------- Handheld: CellTowa PX-6 / XG-200 / PX-8 XE ----------------
    Each model is one drawing (html/housings/*.svg, 330 x 870 design units).
-   script.js places the screen, plate, LED and key buttons over it (MODELS). */
+   script.js places the screen, LED and key buttons over it (MODELS). */
 :root {
     --s: 0.62;
     --k: 1.45; /* design units -> px before --s */
@@ -161,10 +161,6 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
     flex-direction: column;
 }
 
-/* ID plate over the drawn blank plate */
-.plate { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 7px; font-weight: 700; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
-#plate-agency { color: #a31d1b; }
-#plate-unit { color: #1d1f22; overflow: hidden; text-overflow: ellipsis; }
 
 /* color screen */
 .tft.off { background: #05080d; }
@@ -241,7 +237,6 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .menu-view::-webkit-scrollbar { display: none; }
 .menu-title { position: sticky; top: 0; background: #0b1626; z-index: 1; }
 
-/* battery + ID plate */
 
 /* ---------------- Signal bars ---------------- */
 .bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }

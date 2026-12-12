@@ -43,7 +43,7 @@ local function applyVolume()
     exports['pma-voice']:setRadioVolume(state.volume * 10)
 end
 
--- Agency for the ID plate on the battery and the zone line on the screen
+-- Agency for the zone line on the screen
 local function agencyTag()
     local pd = exports.qbx_core:GetPlayerData() or {}
     local job = pd.job or {}
@@ -137,8 +137,6 @@ local function screenData()
         name = name,
         volume = state.volume,
         pending = state.target ~= nil and state.target ~= state.channel,
-        plateAgency = agency or 'CELLTOWA',
-        plateUnit = agency and cs or '',
         preset = presetFor(ch),
         model = radioModel(),
     }

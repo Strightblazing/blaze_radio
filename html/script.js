@@ -36,7 +36,6 @@ const el = {
     stBars: $('st-bars'), stTower: $('st-tower'), stKey: $('st-key'),
     zone: $('t-zone'), label: $('t-label'), unit: $('t-unit'), right: $('t-right'),
     banner: $('t-banner'), bannerTag: $('t-banner-tag'), bannerText: $('t-banner-text'), softMid: $('t-soft-mid'),
-    plateAgency: $('plate-agency'), plateUnit: $('plate-unit'),
     menu: $('menu'), inChannel: $('in-channel'), inNick: $('in-nick'),
     listKey: document.querySelector('[data-key="list"]'),
 };
@@ -58,7 +57,7 @@ const MODELS = {
     // after the APX 6000: black, horn shoulder, narrow keypad
     px6: modelParts(150, {
         screen: [150 + 73, 323, 154, 120], led: [150 + 232, 280, 9, 5],
-        plate: [150 + 72, 742, 156, 22, 2], emer: [150 + 80, 246, 32, 18, 5],
+        emer: [150 + 80, 246, 32, 18, 5],
         chDown: [150 + 128, 206, 22, 50, 6], chUp: [150 + 150, 206, 22, 50, 6],
         volDown: [150 + 210, 188, 24, 26, 8], volUp: [150 + 234, 188, 24, 26, 8],
         soft1: [150 + 76, 460, 44, 15, 7], soft2: [150 + 128, 460, 44, 15, 7], soft3: [150 + 180, 460, 44, 15, 7],
@@ -69,7 +68,7 @@ const MODELS = {
     // after the XL-200P: yellow, antenna right, black keypad panel
     xg200: modelParts(140, {
         screen: [140 + 66, 378, 184, 128], led: [140 + 200, 264, 9, 5],
-        plate: [140 + 96, 852, 122, 18, 2], emer: [140 + 182, 232, 32, 22, 6],
+        emer: [140 + 182, 232, 32, 22, 6],
         chDown: [140 + 50, 204, 27, 34, 8], chUp: [140 + 77, 204, 27, 34, 8],
         volDown: [140 + 124, 214, 20, 24, 6], volUp: [140 + 144, 214, 20, 24, 6],
         soft1: [140 + 82, 536, 44, 13, 6], soft2: [140 + 134, 536, 44, 13, 6], soft3: [140 + 186, 536, 44, 13, 6],
@@ -80,7 +79,7 @@ const MODELS = {
     // after the APX 8000XE: lime, black cap, glove knobs
     px8: modelParts(145, {
         screen: [145 + 66, 388, 174, 134], led: [145 + 250, 262, 9, 5],
-        plate: [145 + 72, 826, 162, 24, 2], emer: [145 + 74, 228, 40, 28, 7],
+        emer: [145 + 74, 228, 40, 28, 7],
         chDown: [145 + 120, 194, 32, 56, 8], chUp: [145 + 152, 194, 32, 56, 8],
         volDown: [145 + 200, 208, 30, 44, 10], volUp: [145 + 230, 208, 30, 44, 10],
         soft1: [145 + 70, 542, 50, 20, 8], soft2: [145 + 128, 542, 50, 20, 8], soft3: [145 + 186, 542, 50, 20, 8],
@@ -111,8 +110,6 @@ function setModel(name) {
     const sc = parts.screen[2] / 266;
     el.tft.style.transform = `scale(${sc})`;
     el.tft.style.height = `${parts.screen[3] / sc}px`;
-    const pl = parts.plate;
-    el.plateAgency.parentNode.style.fontSize = `${Math.round(pl[3] * 0.62)}px`;
 }
 setModel('px6');
 
@@ -198,8 +195,6 @@ function renderScreen() {
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
     el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';
     el.stKey.classList.toggle('hidden', !(s.power && s.encrypted));
-    el.plateAgency.textContent = s.plateAgency || 'CELLTOWA';
-    el.plateUnit.textContent = s.plateUnit || '';
     renderRx();
 }
 
