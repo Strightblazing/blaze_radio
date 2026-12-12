@@ -390,13 +390,15 @@ body.layout .radio { transition: none; }
 .model-case .st-scan { background: #00a3e0; color: #000; }
 .model-case .preset-row .p-slot { color: #00a3e0; }
 
-/* orange emergency button on the case's right side */
+/* orange emergency button on the top of the case, between the knobs */
 .model-case .hit[data-part="emer"] {
-    background: linear-gradient(90deg, #b84d00 0%, #ff8c1a 45%, #e06a00 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 3px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .6);
+    border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, #ffb057 0%, #ff8c1a 30%, #e06a00 75%, #a84a00 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 2px rgba(0, 0, 0, .35), 0 2px 0 #1b1b1b, 0 3px 3px rgba(0, 0, 0, .55);
 }
-.model-case .hit[data-part="emer"]:hover { filter: brightness(1.12); }
-.model-case .hit[data-part="emer"]:active, .model-case .hit[data-part="emer"].pressed { filter: brightness(.85); }
+.model-case .hit[data-part="emer"]::after { content: ''; position: absolute; left: 6px; right: 6px; top: 3px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .28); }
+.model-case .hit[data-part="emer"]:hover { filter: brightness(1.1); }
+.model-case .hit[data-part="emer"]:active, .model-case .hit[data-part="emer"].pressed { transform: translateY(1px); filter: brightness(.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4), 0 1px 0 #1b1b1b; }
 
 /* TX-9 home, D + C: zone, big channel number and name, talk banner, who's on, four tiles, soft keys */
 .t-num, .t-touch { display: none; }

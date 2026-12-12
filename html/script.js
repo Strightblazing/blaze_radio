@@ -49,7 +49,7 @@ const TOUCH = {
     screen: [64, 391, 201, 366, 6], led: [226, 344, 9, 5, 3],
     chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
     volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
-    emer: [314, 314, 14, 66, 5],
+    emer: [206, 290, 44, 15, 4], // orange button on the top, between the knobs
     soft1: [64, 725, 67, 26, 4], soft2: [131, 725, 67, 26, 4], soft3: [198, 725, 67, 26, 4],
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
