@@ -470,3 +470,9 @@ body.layout .radio { transition: none; }
 }
 @keyframes bootGlow { 0% { opacity: 0; transform: translateY(-12px) scale(.6); } 40% { opacity: 1; } 100% { opacity: .75; transform: translateY(-12px) scale(1); } }
 @keyframes bootText { to { opacity: 1; transform: none; } }
+
+/* LED lens sitting in the case's LED window (right of the top bezel) */
+.model-case .led { background: radial-gradient(ellipse at 40% 35%, #3a4048, #15181c 70%); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .55); }
+.model-case .led::after { content: ''; position: absolute; left: 3px; right: 6px; top: 1px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .18); }
+.model-case .led.rx { background: radial-gradient(ellipse at 40% 35%, #c9ffdc, #39e07c 45%, #138a45); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px rgba(57, 224, 124, .85), 0 0 16px rgba(57, 224, 124, .4); }
+.model-case .led.tx { background: radial-gradient(ellipse at 40% 35%, #ffd2cc, #ff4b3e 45%, #a8180f); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px rgba(255, 75, 62, .85), 0 0 16px rgba(255, 75, 62, .4); }

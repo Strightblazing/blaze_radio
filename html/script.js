@@ -46,7 +46,7 @@ const el = {
    No keypad: the knobs are CH and VOL, the soft keys sit along the bottom of the big screen. */
 const CASE = { w: 330, h: 827, top: 43 };
 const TOUCH = {
-    screen: [64, 391, 201, 366, 6], led: [226, 344, 9, 5, 3],
+    screen: [64, 391, 201, 366, 6], led: [291, 350, 18, 7, 3.5], // in the LED window on the right of the top bezel
     chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
     volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
     emer: [205, 282, 30, 18, 5], // over the orange button painted on top of the case (EMER)
