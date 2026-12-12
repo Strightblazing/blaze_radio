@@ -397,3 +397,39 @@ body.layout .radio { transition: none; }
 }
 .model-case .hit[data-part="emer"]:hover { filter: brightness(1.12); }
 .model-case .hit[data-part="emer"]:active, .model-case .hit[data-part="emer"].pressed { filter: brightness(.85); }
+
+/* TX-9 home, D + C: zone, big channel number and name, talk banner, who's on, four tiles, soft keys */
+.t-num, .t-touch { display: none; }
+.model-case .tft-main { flex: 0 0 auto; align-items: center; text-align: center; padding: 8px 8px 6px; gap: 1px; }
+.model-case #t-zone { font-size: 11px; letter-spacing: 2.5px; }
+.model-case .t-num { display: block; font-size: 46px; font-weight: 700; line-height: 46px; letter-spacing: -1px; color: #fff; }
+.model-case #t-label { width: 100%; line-height: 28px; }
+.model-case .t-unit-row { justify-content: center; gap: 6px; font-size: 12px; }
+.model-case #t-unit:empty { display: none; }
+.model-case #t-unit:not(:empty)::after { content: ' ·'; color: #8a929b; }
+.model-case .t-banner { align-self: stretch; margin-top: 5px; height: 28px; }
+.model-case .t-touch { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; padding: 0 6px 6px; }
+.t-members { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 3px; background: #0d0d0d; border: 1px solid #222; overflow: hidden; }
+.t-mh { display: flex; justify-content: space-between; height: 18px; line-height: 18px; padding: 0 8px; background: #161616; color: #a9b0b8; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; flex-shrink: 0; }
+#t-mcount { color: #fff; }
+.t-mlist { list-style: none; margin: 0; padding: 0; overflow: hidden; flex: 1; }
+.t-m { display: flex; align-items: center; gap: 7px; height: 22px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #d7dce1; white-space: nowrap; border-bottom: 1px solid #161616; }
+.t-m .dot { width: 7px; height: 7px; border-radius: 50%; background: #3a3a3a; flex-shrink: 0; }
+.t-mn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.t-mc { color: #8a929b; font-size: 11px; flex-shrink: 0; }
+.t-m.self .t-mn { color: #8a929b; }
+.t-m.talking { background: #123d27; color: #fff; }
+.t-m.talking .dot { background: #37d67a; box-shadow: 0 0 6px #37d67a; animation: talkpulse .7s ease-in-out infinite alternate; }
+.t-m.talking .t-mn { color: #c8ffdb; font-weight: 800; }
+.t-m.talking .t-mc { color: #b7f5cf; }
+.t-empty { height: 22px; line-height: 22px; padding: 0 8px; font-size: 11px; color: #6c747c; }
+.t-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex-shrink: 0; }
+.t-tile { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 3px; background: #262626; color: #fff; font-family: var(--f-ui); cursor: pointer; }
+.t-tile svg { width: 17px; height: 17px; color: #00a3e0; }
+.t-tile b { font-size: 9px; letter-spacing: 1px; font-weight: 700; }
+.t-tile:hover { background: #333; }
+.t-tile:active { background: #00699a; }
+.t-tile.on { background: #0b3a57; }
+.model-case .tft-soft { height: 34px; padding: 0 6px 6px; gap: 5px; }
+.model-case .tft-soft > span { height: 26px; line-height: 26px; font-size: 12px; }
+.model-case .tft.pending .t-num { animation: blink .5s steps(2, start) infinite; }

@@ -65,9 +65,23 @@
                     </div>
                     <div class="tft-main">
                         <div id="t-zone">CH --</div>
+                        <div id="t-num" class="t-num">--</div>
                         <div id="t-label">--</div>
                         <div class="t-unit-row"><span id="t-unit"></span><span id="t-right">VOL 7</span></div>
                         <div id="t-banner" class="t-banner"><span id="t-banner-tag" class="tag">RX</span><span id="t-banner-text">--</span></div>
+                    </div>
+                    <!-- touch home: who's on the channel, then four tiles -->
+                    <div class="t-touch">
+                        <div class="t-members">
+                            <div class="t-mh"><span>ON CHANNEL</span><span id="t-mcount"></span></div>
+                            <ul id="t-mlist" class="t-mlist"></ul>
+                        </div>
+                        <div class="t-tiles">
+                            <button class="t-tile" data-tile="scan" id="tile-scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0M8 12a4 4 0 0 1 8 0M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SCAN</b></button>
+                            <button class="t-tile" data-tile="presets" id="tile-presets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>PRESET</b></button>
+                            <button class="t-tile" data-tile="channel" id="tile-channel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>CH</b></button>
+                            <button class="t-tile" data-tile="finder" id="tile-finder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h2v-3H4zM9 20h2v-7H9zM14 20h2v-11h-2zM19 20h2V5h-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SIGNAL</b></button>
+                        </div>
                     </div>
                     <div class="tft-soft"><span>LIST</span><span id="t-soft-mid"></span><span>MENU</span></div>
 

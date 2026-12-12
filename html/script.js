@@ -36,7 +36,7 @@ const el = {
     hudStatus: $('hud-status'), hudList: $('hud-list'), hudBars: $('hud-bars'),
     radio: $('radio'), tft: $('tft'), led: $('led'),
     stBars: $('st-bars'), stTower: $('st-tower'), stKey: $('st-key'),
-    zone: $('t-zone'), label: $('t-label'), unit: $('t-unit'), right: $('t-right'),
+    zone: $('t-zone'), num: $('t-num'), label: $('t-label'), unit: $('t-unit'), right: $('t-right'),
     banner: $('t-banner'), bannerTag: $('t-banner-tag'), bannerText: $('t-banner-text'), softMid: $('t-soft-mid'),
     menu: $('menu'), inChannel: $('in-channel'), inNick: $('in-nick'),
     listKey: document.querySelector('[data-key="list"]'),
@@ -50,7 +50,7 @@ const TOUCH = {
     chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
     volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
     emer: [314, 314, 14, 66, 5],
-    soft1: [64, 735, 67, 22, 4], soft2: [131, 735, 67, 22, 4], soft3: [198, 735, 67, 22, 4],
+    soft1: [64, 725, 67, 26, 4], soft2: [131, 725, 67, 26, 4], soft3: [198, 725, 67, 26, 4],
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
 
@@ -127,7 +127,9 @@ function setLabel(text) {
     let size = 28;
     el.label.style.fontSize = size + 'px';
     if (!el.label.clientWidth) return; // radio hidden: measured again when it opens
-    while (size > 17 && el.label.scrollWidth > el.label.clientWidth) {
+    // measure the text itself (whole-pixel widths miss a fraction-of-a-pixel overflow)
+    const fits = () => { const r = document.createRange(); r.selectNodeContents(el.label); return r.getBoundingClientRect().width <= el.label.getBoundingClientRect().width - 0.5; };
+    while (size > 17 && !fits()) {
         size -= 1;
         el.label.style.fontSize = size + 'px';
     }
@@ -348,9 +350,11 @@ function renderScreen() {
     const on = !!s.power || ui.entry !== null || !!s.batteryDead;
     el.tft.classList.toggle('off', !on);
     el.tft.classList.toggle('pending', !!s.pending);
-    el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
+    // APX style: zone on top, the channel number big, the name under it
+    el.zone.textContent = s.power ? `ZONE · ${(s.zone || 'CELLTOWA').toUpperCase()}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
+    el.num.textContent = s.power ? padChannel(s.channel) : '--';
     setLabel(s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : (s.batteryDead ? 'NO POWER' : 'STANDBY'));
-    el.unit.textContent = s.unit ? `${s.unit} · ${s.name || ''}` : (s.name || '');
+    el.unit.textContent = [s.unit, s.name].filter(Boolean).join(' · ');
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
     el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';
     el.stKey.classList.toggle('hidden', !(s.power && s.encrypted));
@@ -416,7 +420,27 @@ const SAMPLE_HUD = {
     members: [{ id: -2, name: 'Jordan Reyes', callsign: 'M-14' }, { id: -3, name: 'Alex Kim', callsign: 'E-7' }, { id: -1, name: 'You', callsign: '' }],
 };
 
+/* ---------- touch screen: who's on the channel (talkers first, lit green) ---------- */
+const tMlist = $('t-mlist'), tMcount = $('t-mcount');
+function renderTouchMembers() {
+    const h = ui.hud;
+    const members = Array.isArray(h.members) ? h.members : [];
+    tMcount.textContent = h.channel ? String(members.length) : '';
+    if (!h.channel) { tMlist.innerHTML = '<li class="t-empty">Not on a channel</li>'; return; }
+    if (!members.length) { tMlist.innerHTML = '<li class="t-empty">Nobody else yet</li>'; return; }
+    let rows = [...members].sort((a, b) => (ui.talking.has(b.id) - ui.talking.has(a.id)) || ((a.id === h.selfId) - (b.id === h.selfId)));
+    // whole rows only, the rest becomes "+N more" (22 px a row)
+    const fit = tMlist.clientHeight ? Math.max(1, Math.floor(tMlist.clientHeight / 22)) : rows.length;
+    let more = 0;
+    if (rows.length > fit) { more = rows.length - (fit - 1); rows = rows.slice(0, fit - 1); }
+    tMlist.innerHTML = rows.map((m) => {
+        const self = m.id === h.selfId;
+        return `<li class="t-m${ui.talking.has(m.id) ? ' talking' : ''}${self ? ' self' : ''}"><span class="dot"></span><span class="t-mn">${self ? 'You' : esc(m.name)}</span><span class="t-mc">${esc(m.callsign)}</span></li>`;
+    }).join('') + (more ? `<li class="t-empty">+${more} more</li>` : '');
+}
+
 function renderHud() {
+    renderTouchMembers();
     const h = ui.layoutMode && !(ui.hud.visible && ui.hud.members.length) ? SAMPLE_HUD : ui.hud;
     el.hud.classList.toggle('hidden', !h.visible);
     el.listKey.classList.toggle('on', h.listVisible);
@@ -469,6 +493,7 @@ function setTalking(id, talking, staticLevel = 0) {
     }
     const row = el.hudList.querySelector(`.hud-row[data-id="${id}"]`);
     if (row) row.classList.toggle('talking', talking);
+    renderTouchMembers();
     renderRx();
     updateStatic();
 }
@@ -581,6 +606,7 @@ function renderScan() {
     const st = $('st-scan');
     st.classList.toggle('hidden', !ui.scan.on);
     st.classList.toggle('idle', ui.scan.on && ui.scanTalkers.size === 0);
+    $('tile-scan').classList.toggle('on', ui.scan.on);
     $('menu-scan').textContent = `Scan: ${ui.scan.on ? 'on' : 'off'}${ui.scan.on && ui.scan.channels.length ? ` (${ui.scan.channels.length} ch)` : ''}`;
 }
 
@@ -662,6 +688,18 @@ function holdCancel() {
     if (hold.node) hold.node.classList.remove('pressed');
     hold = null;
 }
+
+// touch tiles
+document.querySelectorAll('.t-tile').forEach((t) => t.addEventListener('click', (e) => {
+    e.stopPropagation();
+    click();
+    switch (t.dataset.tile) {
+        case 'scan': post('scanToggle'); break;
+        case 'presets': openMenu(); showView('presets'); break;
+        case 'channel': openMenu(); showView('channel'); break;
+        case 'finder': post('signalFinder'); break;
+    }
+}));
 
 function openMenu() {
     cancelEntry();
