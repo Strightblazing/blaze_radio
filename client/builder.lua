@@ -277,52 +277,6 @@ function presetsMenu(job)
 end
 
 ---------------------------------------------------------------------
--- Radio model per job
----------------------------------------------------------------------
-local modelsMenu
-
-local function pickModel(job)
-    local current = job == 'Default' and Config.RadioModels.Default or Config.RadioModels.Jobs[job]
-    local opts = {}
-    for _, id in ipairs({ 'px6', 'xg200', 'px8' }) do
-        opts[#opts + 1] = {
-            title = Config.ModelNames[id], icon = current == id and 'circle-check' or 'circle',
-            onSelect = function()
-                if save('model', { job = job, model = id }) then notify('Saved.', 'success') end
-                modelsMenu()
-            end,
-        }
-    end
-    opts[#opts + 1] = {
-        title = 'Use config.lua', description = job == 'Default' and 'config.lua default' or 'Back to the config.lua choice (or the default radio)', icon = 'rotate-left',
-        onSelect = function()
-            if save('model', { job = job, model = 'config' }) then notify('Saved.', 'success') end
-            modelsMenu()
-        end,
-    }
-    lib.registerContext({ id = 'blaze_radio_builder_model', title = ('Radio for %s'):format(job == 'Default' and 'everyone else' or jobLabel(job)), menu = 'blaze_radio_builder_models', options = opts })
-    lib.showContext('blaze_radio_builder_model')
-end
-
-function modelsMenu()
-    local opts = {
-        {
-            title = ('Everyone else: %s'):format(Config.ModelNames[Config.RadioModels.Default] or Config.RadioModels.Default),
-            description = 'Jobs without their own radio', icon = 'walkie-talkie', onSelect = function() pickModel('Default') end,
-        },
-    }
-    for _, o in ipairs(jobOptions()) do
-        local m = Config.RadioModels.Jobs[o.value]
-        opts[#opts + 1] = {
-            title = o.label, description = m and (Config.ModelNames[m] or m) or 'Default radio',
-            icon = m and 'walkie-talkie' or 'circle', onSelect = function() pickModel(o.value) end,
-        }
-    end
-    lib.registerContext({ id = 'blaze_radio_builder_models', title = 'Radio per job', menu = 'blaze_radio_builder', options = opts })
-    lib.showContext('blaze_radio_builder_models')
-end
-
----------------------------------------------------------------------
 -- Base stations
 ---------------------------------------------------------------------
 local ST = Config.Stations or {}
@@ -493,12 +447,11 @@ function openMenu()
         options = {
             { title = ('Channels (%d, %d locked)'):format(nCh, nLocked), description = 'Add, edit, move or remove channels and who can use them', icon = 'list', onSelect = channelsMenu },
             { title = 'Default presets per job', description = ('Keypad 1-9 for new radios · %d job(s) set'):format(nPresets), icon = 'table-cells', onSelect = function() presetsMenu() end },
-            { title = 'Radio per job', description = 'PX-6, XG-200 or PX-8 XE', icon = 'walkie-talkie', onSelect = modelsMenu },
             { title = 'Towers and signal', description = '/radiotowers', icon = 'tower-broadcast', onSelect = function() ExecuteCommand('radiotowers') end },
         },
     }
     if ST.Enabled then
-        table.insert(menu.options, 4, { title = 'Base stations', description = 'Desk radios in stations: place, edit, move', icon = 'building', onSelect = stationsMenu })
+        table.insert(menu.options, 3, { title = 'Base stations', description = 'Desk radios in stations: place, edit, move', icon = 'building', onSelect = stationsMenu })
     end
     lib.registerContext(menu)
     lib.showContext('blaze_radio_builder')

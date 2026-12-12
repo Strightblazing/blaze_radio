@@ -49,23 +49,6 @@ Config.ClickVolume = 0.15
 -- Handheld size on screen at 1080p (1.0 = about 480 x 1260 px). It scales with screen height.
 Config.RadioScale = 0.62 -- players can still resize it with MENU > Move / resize
 
--- Which radio each job carries, by job name (or Qbox job type). Everyone else gets Default.
---   'px6'   = black, full keypad (after the APX 6000)
---   'xg200' = yellow, antenna on the right (after the XL-200P)
---   'px8'   = lime, black rubber top, glove knobs (after the APX 8000XE)
-Config.RadioModels = {
-    Default = 'px6',
-    Jobs = {
-        police = 'px6',
-        bcso = 'px6',
-        sasp = 'px6',
-        leo = 'px6',
-        ambulance = 'xg200',
-        ems = 'xg200',
-        firefighter = 'px8',
-        fire = 'px8',
-    },
-}
 
 -- Power-on screen (logo, loading bar, self test) when the radio joins a channel from off
 Config.Boot = {

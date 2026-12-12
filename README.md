@@ -1,11 +1,11 @@
 # blaze_radio
 
-A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry a CellTowa handheld (the black **PX-6**, the yellow **XG-200** or the lime **PX-8 XE**, picked by job), a lore-style radio with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
+A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the CellTowa **TX-9**, a black touch handheld with an APX-style screen, with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
 
 Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
 ## Features
-- Three handhelds that share one screen and one set of controls: PX-6 (black, full keypad), XG-200 (yellow, antenna on the right) and PX-8 XE (lime, glove knobs). `Config.RadioModels` picks one per job.
+- One handheld for everyone: the TX-9. Black touch case with a big black-glass screen (white type, soft-key tiles along the bottom), CH and VOL knobs on top and an orange emergency key on the side. The Blaze Scriptworks flame mark is pressed into the round emblem in the case colour. The case image comes from mm_radio (GPL-3.0).
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
 - Signal finder (`/radiosignal` or MENU > Signal finder): works like a metal detector. The radio beeps faster and higher the stronger the signal, a meter at the top of the screen shows strength, your best reading and which way the tower is, the map shows every tower's coverage as a circle (yours in green), and your character holds the radio out and sweeps it side to side.
@@ -26,7 +26,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Talkaround: with no tower signal (and no jammer), radios still reach each other directly within 400 m on the same channel, with static. The screen shows `TALKAROUND`.
 - Unit locations: on channels with `blips = true` (the LEO, fire and EMS channels by default), members see each other on the map with call signs and heading.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
-- Channel builder (`/radiochannels`): add, edit, renumber and remove channels, pick which jobs can join or only listen with scan, encryption, unit blips and tower-free channels. Set default keypad presets per job (and send them to everyone on duty now) and which radio each job carries. Saved in the database and applied live, including the pma-voice channel locks. config.lua stays as it is; anything can be reset to it.
+- Channel builder (`/radiochannels`): add, edit, renumber and remove channels, pick which jobs can join or only listen with scan, encryption, unit blips and tower-free channels. Set default keypad presets per job (and send them to everyone on duty now). Saved in the database and applied live, including the pma-voice channel locks. config.lua stays as it is; anything can be reset to it.
 - Base stations: desk radios admins place in stations (`/radiochannels` > Base stations) with any GTA prop. Use one with ox_target (Use base station): no handheld or battery needed, always full signal, works when towers are down. A console menu switches between the station's channels and shows who is on. Walk away and you go back to your handheld's channel. Room speaker: people near the desk hear its channel quietly without a radio. Antenna: each base station is a small tower (500 m by default). Standing near one charges your handheld.
 - In-game tower editing (`/radiotowers`): change any tower's range, turn built-in towers off, set where people reach them, and tune signal strength (bar levels, building penalty, vehicle boosts). Saved in the database; config.lua stays as it is and "Reset to config.lua" undoes it.
 - Tower info: open a tower in `/radiotowers` or target one (ox_target) to see its status, your signal from it where you stand, distance and range, whether you're linked to it, and how many radios are linked right now.
@@ -105,7 +105,7 @@ The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tabl
 | `/radiosignal` | Signal finder on or off (beeps, meter, sweep) |
 | `/radiosignal info` | Text report: your bars, linked tower, nearest tower and coordinates |
 | `/repeater` | Raise or lower the mobile repeater (driver seat of a command vehicle) |
-| `/radiochannels` | Admin: channel builder (channels, who can join or scan, default presets and radio per job) |
+| `/radiochannels` | Admin: channel builder (channels, who can join or scan, default presets per job) |
 | `/radiotowers` | Admin: place, edit, teleport to and delete towers, change built-in tower ranges, on/off and access spots, change signal strength, bring sabotaged towers back. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
 
 ## Configuration (`config.lua`)
@@ -128,7 +128,6 @@ The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tabl
 - `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.
 - `Config.Talkaround`: on or off, and the direct range.
 - `Config.UnitBlips`: on or off, update rate and blip look. Turn it on per channel with `blips = true` in `Config.Channels`.
-- `Config.RadioModels`: which handheld each job carries (`px6`, `xg200`, `px8`), plus the default.
 - `Config.Boot`: the power-on screen and its chirp, each on or off.
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.

@@ -42,54 +42,83 @@ const el = {
     listKey: document.querySelector('[data-key="list"]'),
 };
 
-/* ---------- radio models: where each working part sits on its drawing ----------
-   Rects are [x, y, w, h, radius] in the drawing's units (330 x 870). Written as on the
-   concept boards (X = the radio's left edge there) and shifted by (X - 16, 40). */
-function modelParts(X, p) {
-    const out = {};
-    for (const [k, r] of Object.entries(p)) out[k] = [r[0] - (X - 16), r[1] - 40, r[2], r[3], r[4] || 0];
-    return out;
-}
-function keyGrid(X, x0, y0, dx, dy, w, h, r, lift = 0) {
-    const g = {}, order = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'k10', 'k0', 'k11'];
-    order.forEach((k, i) => { const c = i % 3; g[k] = [X + x0 + c * dx, y0 + Math.floor(i / 3) * dy + (c === 1 ? lift : 0), w, h, r]; });
-    return g;
-}
-const MODELS = {
-    // after the APX 6000: black, horn shoulder, narrow keypad
-    px6: modelParts(150, {
-        screen: [150 + 73, 323, 154, 120], led: [150 + 232, 280, 9, 5],
-        emer: [150 + 80, 246, 32, 18, 5],
-        chDown: [150 + 128, 206, 22, 50, 6], chUp: [150 + 150, 206, 22, 50, 6],
-        volDown: [150 + 210, 188, 24, 26, 8], volUp: [150 + 234, 188, 24, 26, 8],
-        soft1: [150 + 76, 460, 44, 15, 7], soft2: [150 + 128, 460, 44, 15, 7], soft3: [150 + 180, 460, 44, 15, 7],
-        up: [150 + 138, 482, 24, 16, 6], down: [150 + 138, 526, 24, 16, 6], left: [150 + 120, 500, 16, 24, 6], right: [150 + 164, 500, 16, 24, 6], ok: [150 + 136, 498, 28, 28, 14],
-        x1: [150 + 70, 496, 34, 32, 10], x2: [150 + 196, 496, 34, 32, 10],
-        ...keyGrid(150, 76, 554, 51, 34, 46, 27, 13),
-    }),
-    // after the XL-200P: yellow, antenna right, black keypad panel
-    xg200: modelParts(140, {
-        screen: [140 + 66, 378, 184, 128], led: [140 + 200, 264, 9, 5],
-        emer: [140 + 182, 232, 32, 22, 6],
-        chDown: [140 + 50, 204, 27, 34, 8], chUp: [140 + 77, 204, 27, 34, 8],
-        volDown: [140 + 124, 214, 20, 24, 6], volUp: [140 + 144, 214, 20, 24, 6],
-        soft1: [140 + 82, 536, 44, 13, 6], soft2: [140 + 134, 536, 44, 13, 6], soft3: [140 + 186, 536, 44, 13, 6],
-        up: [140 + 146, 556, 24, 12, 6], down: [140 + 146, 592, 24, 12, 6], left: [140 + 120, 572, 20, 16, 6], right: [140 + 176, 572, 20, 16, 6], ok: [140 + 142, 570, 32, 20, 10],
-        x1: [140 + 64, 558, 44, 20, 10], x2: [140 + 208, 558, 44, 20, 10], x3: [140 + 64, 584, 44, 20, 10], x4: [140 + 208, 584, 44, 20, 10],
-        ...keyGrid(140, 76, 616, 56, 34, 50, 26, 13, 5),
-    }),
-    // after the APX 8000XE: lime, black cap, glove knobs
-    px8: modelParts(145, {
-        screen: [145 + 66, 388, 174, 134], led: [145 + 250, 262, 9, 5],
-        emer: [145 + 74, 228, 40, 28, 7],
-        chDown: [145 + 120, 194, 32, 56, 8], chUp: [145 + 152, 194, 32, 56, 8],
-        volDown: [145 + 200, 208, 30, 44, 10], volUp: [145 + 230, 208, 30, 44, 10],
-        soft1: [145 + 70, 542, 50, 20, 8], soft2: [145 + 128, 542, 50, 20, 8], soft3: [145 + 186, 542, 50, 20, 8],
-        up: [145 + 141, 574, 24, 14, 6], down: [145 + 141, 608, 24, 14, 6], left: [145 + 106, 588, 22, 20, 6], right: [145 + 178, 588, 22, 20, 6], ok: [145 + 139, 584, 28, 28, 14],
-        x1: [145 + 60, 576, 36, 44, 10], x2: [145 + 210, 576, 36, 44, 10],
-        ...keyGrid(145, 68, 636, 58, 34, 54, 27, 9),
-    }),
+/* touch case (html/housings/case.webp, 439 x 1100 px): fitted to 330 wide, sitting on the bottom (y + 43).
+   No keypad: the knobs are CH and VOL, the soft keys sit along the bottom of the big screen. */
+const CASE = { w: 330, h: 827, top: 43 };
+const TOUCH = {
+    screen: [64, 391, 201, 366, 6], led: [226, 344, 9, 5, 3],
+    chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
+    volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
+    emer: [314, 314, 14, 66, 5],
+    soft1: [64, 735, 67, 22, 4], soft2: [131, 735, 67, 22, 4], soft3: [198, 735, 67, 22, 4],
 };
+const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
+
+// The case's round emblem gets the Blaze Scriptworks flame </> pressed into it, in the case's own colour
+const loadImg = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+let caseUrl = null, casePromise = null;
+function buildCase() {
+    if (casePromise) return casePromise;
+    casePromise = Promise.all([loadImg('housings/case.webp'), loadImg('housings/blaze-mark.webp')]).then(([img, logo]) => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const cx = 219, cy = 392, r = 25;
+        // face colour: the ring just inside the rim
+        const px = g.getImageData(cx - r, cy - r, r * 2, r * 2).data;
+        let sum = 0, n = 0;
+        for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) {
+            const d = Math.hypot(x - r, y - r);
+            if (d > r - 6 && d < r - 2) { const i = (y * r * 2 + x) * 4; sum += (px[i] + px[i + 1] + px[i + 2]) / 3; n++; }
+        }
+        const face = Math.round(sum / Math.max(n, 1));
+        const grey = (v) => { v = Math.max(0, Math.min(255, Math.round(v))); return `rgb(${v},${v},${v})`; };
+        // plain face (covers what was there), lit a touch from the top
+        const fg = g.createRadialGradient(cx, cy - r * 0.6, 2, cx, cy, r);
+        fg.addColorStop(0, grey(face + 10)); fg.addColorStop(1, grey(face - 6));
+        g.fillStyle = fg;
+        g.beginPath(); g.arc(cx, cy, r - 1, 0, Math.PI * 2); g.fill();
+
+        // masks from the badge: flame (red) and code (white), just the icon part
+        const SX = 368, SY = 100, SW = 350, SH = 470;
+        const src = document.createElement('canvas'); src.width = SW; src.height = SH;
+        const sg = src.getContext('2d');
+        sg.drawImage(logo, SX, SY, SW, SH, 0, 0, SW, SH);
+        const sd = sg.getImageData(0, 0, SW, SH).data;
+        const mask = (pick) => {
+            const m = document.createElement('canvas'); m.width = SW; m.height = SH;
+            const mg = m.getContext('2d'); const out = mg.createImageData(SW, SH);
+            for (let i = 0; i < sd.length; i += 4) {
+                const a = pick(sd[i], sd[i + 1], sd[i + 2]) * sd[i + 3];
+                out.data[i] = out.data[i + 1] = out.data[i + 2] = 255; out.data[i + 3] = a;
+            }
+            mg.putImageData(out, 0, 0);
+            return m;
+        };
+        const clamp = (v) => Math.max(0, Math.min(1, v));
+        const code = (rr, gg, bb) => clamp((Math.min(rr, gg, bb) - 150) / 60);
+        const flame = (rr, gg, bb) => Math.max(clamp((rr - Math.max(gg, bb) - 40) / 80), code(rr, gg, bb));
+        const tinted = (m, colour) => {
+            const t = document.createElement('canvas'); t.width = SW; t.height = SH;
+            const tg = t.getContext('2d');
+            tg.drawImage(m, 0, 0);
+            tg.globalCompositeOperation = 'source-in';
+            tg.fillStyle = colour; tg.fillRect(0, 0, SW, SH);
+            return t;
+        };
+        const flameM = mask(flame), codeM = mask(code);
+        const mh = r * 1.62, mw = mh * SW / SH, mx = cx - mw / 2, my = cy - mh / 2 - 0.5;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(tinted(flameM, 'rgba(0,0,0,.55)'), mx, my + 1.2, mw, mh);      // shadow below
+        g.drawImage(tinted(flameM, 'rgba(255,255,255,.28)'), mx, my - 0.8, mw, mh); // light on top
+        g.drawImage(tinted(flameM, grey(face + 24)), mx, my, mw, mh);              // raised flame
+        g.drawImage(tinted(codeM, grey(face - 22)), mx, my, mw, mh);               // code cut in
+        caseUrl = c.toDataURL('image/png');
+        return caseUrl;
+    }).catch(() => { caseUrl = 'housings/case.webp'; return caseUrl; });
+    return casePromise;
+}
 
 let currentModel = null;
 // big channel name: shrink long names to fit instead of cutting them off (28 px down to 17 px)
@@ -105,13 +134,21 @@ function setLabel(text) {
 }
 const TFT_W = 200; // keep in step with .tft width in style.css
 function setModel(name) {
-    if (!MODELS[name]) name = 'px6';
+    name = 'tx'; // one handheld (older saves may still say px6 / xg200 / px8)
     if (name === currentModel) return;
     currentModel = name;
     const parts = MODELS[name];
-    el.radio.classList.remove('model-px6', 'model-xg200', 'model-px8');
-    el.radio.classList.add('model-' + name);
-    $('housing').src = `housings/${name}.svg`;
+    el.radio.classList.remove(...[...el.radio.classList].filter((c) => c.startsWith('model-')));
+    el.radio.classList.add('model-' + name, parts.case ? 'model-case' : 'model-drawn');
+    const housing = $('housing');
+    if (parts.case) {
+        housing.style.width = CASE.w + 'px'; housing.style.height = CASE.h + 'px'; housing.style.top = CASE.top + 'px';
+        housing.src = caseUrl || 'housings/case.webp';
+        if (!caseUrl) buildCase().then((url) => { if (MODELS[currentModel] && MODELS[currentModel].case) housing.src = url; });
+    } else {
+        housing.style.width = housing.style.height = housing.style.top = '';
+        housing.src = `housings/${name}.svg`;
+    }
     el.radio.querySelectorAll('[data-part]').forEach((node) => {
         const r = parts[node.dataset.part];
         node.classList.toggle('off', !r);
@@ -125,10 +162,10 @@ function setModel(name) {
     el.tft.style.transform = `scale(${sc})`;
     el.tft.style.height = `${parts.screen[3] / sc}px`;
 }
-setModel('px6');
+setModel('tx');
 
 /* ---------- power-on boot screen ---------- */
-const MODEL_NAMES = { px6: 'PX-6', xg200: 'XG-200', px8: 'PX-8 XE' };
+const MODEL_NAMES = { tx: 'TX-9' };
 let bootTimers = [];
 let wasPowered = false;
 function playBoot() {
@@ -144,7 +181,7 @@ function runBoot() {
     const box = $('boot'), fill = $('boot-fill'), msg = $('boot-msg');
     bootTimers.forEach(clearTimeout);
     bootTimers = [];
-    $('boot-model').textContent = MODEL_NAMES[currentModel] || 'PX-6';
+    $('boot-model').textContent = MODEL_NAMES[currentModel] || 'TX-9';
     box.classList.remove('hidden', 'show', 'fade');
     fill.style.width = '0%';
     msg.textContent = '';

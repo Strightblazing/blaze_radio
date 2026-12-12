@@ -64,8 +64,6 @@ local function cleanJobs(v)
     return #out > 0 and out or nil
 end
 
-local MODELS = { px6 = true, xg200 = true, px8 = true }
-
 ---------------------------------------------------------------------
 -- Callbacks
 ---------------------------------------------------------------------
@@ -85,7 +83,7 @@ lib.callback.register('blaze_radio:builder:counts', function(src)
     return out
 end)
 
--- what: 'channel' | 'delete' | 'reset' | 'presets' | 'presetsReset' | 'presetsPush' | 'model'
+-- what: 'channel' | 'delete' | 'reset' | 'presets' | 'presetsReset' | 'presetsPush'
 lib.callback.register('blaze_radio:builder:save', function(src, what, data)
     if not isAdmin(src) or type(data) ~= 'table' then return false, 'Not allowed.' end
     local logLine, fields
@@ -163,18 +161,6 @@ lib.callback.register('blaze_radio:builder:save', function(src, what, data)
         end
         Logs.log('channel', src, ('Pushed default presets to %d %s player(s).'):format(n, job))
         return true, n
-    elseif what == 'model' then
-        local job = cleanText(data.job, 32)
-        if not job then return false, 'Pick a job.' end
-        local model = data.model
-        if model ~= 'config' and not MODELS[model] then return false, 'Unknown radio.' end
-        if job == 'Default' then
-            builder.models.Default = model ~= 'config' and model or nil
-        else
-            job = job:lower()
-            builder.models.Jobs[job] = model ~= 'config' and model or nil
-        end
-        logLine = ('Radio for %s: %s.'):format(job, model == 'config' and 'config.lua' or (Config.ModelNames[model] or model))
     else
         return false, 'Unknown change.'
     end

@@ -6,7 +6,6 @@
 -- GlobalState.blazeRadioBuilder = {
 --   channels   = { ['<ch>'] = { label, jobs, scan, encrypted, blips, ignoreTowers } | { deleted = true } },
 --   jobPresets = { ['<job or type>'] = { [1..9] = ch } },
---   models     = { Default = 'px6', Jobs = { ['<job or type>'] = 'px6' | 'xg200' | 'px8' } },
 -- }
 ---------------------------------------------------------------------
 local function copy(v)
@@ -17,11 +16,8 @@ local function copy(v)
 end
 
 Config.ChannelsFromConfig = copy(Config.Channels)
-Config.RadioModelsFromConfig = copy(Config.RadioModels or {})
 Config.JobPresets = Config.JobPresets or {}
 Config.JobPresetsFromConfig = copy(Config.JobPresets)
-
-Config.ModelNames = { px6 = 'PX-6 (black, full keypad)', xg200 = 'XG-200 (yellow)', px8 = 'PX-8 XE (green)' }
 
 -- channel key in saved edits <-> channel number
 function Config.ChannelKey(ch) return Config.FormatChannel(ch) end
@@ -58,16 +54,6 @@ function Config.ApplyBuilder(b)
                 }
             end
         end
-    end
-
-    -- radio model per job
-    local m = type(b.models) == 'table' and b.models or {}
-    Config.RadioModels = {
-        Default = m.Default or Config.RadioModelsFromConfig.Default or 'px6',
-        Jobs = copy(Config.RadioModelsFromConfig.Jobs or {}),
-    }
-    for job, model in pairs(type(m.Jobs) == 'table' and m.Jobs or {}) do
-        if model ~= 'config' then Config.RadioModels.Jobs[job] = model end -- 'config' keeps the config.lua choice
     end
 
     -- default presets per job
