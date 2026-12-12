@@ -78,6 +78,70 @@ Config.Towers = {
 }
 
 --[[
+    Mobile repeaters: command vehicles that act as a tower while parked.
+    Deploy with ox_target on the vehicle or /repeater (driver seat). Shuts off if the vehicle
+    moves more than MoveLimit meters, its engine stops, or it's deleted.
+    Put your command vehicles' spawn codes in Models.
+]]
+Config.Repeaters = {
+    Enabled = true,
+    Models = { 'fdcmd', 'mocpack2', 'polterm', 'polterm2', 'fireterm', 'emstermis' },
+    Jobs = { 'leo', 'ems', 'firefighter' }, -- job names or Qbox job types; must be on duty (Config.RequireOnDuty)
+    Range = 1500.0,       -- meters, like a tower
+    DeployTime = 6000,    -- ms progress bar to raise the mast
+    MoveLimit = 15.0,     -- meters the vehicle can move before the repeater drops
+    MaxPerPlayer = 1,
+}
+
+--[[
+    Jammers: the ox_inventory item Config.Jammers.Item places a jammer prop on the ground.
+    Radios inside Radius get no signal (screen shows JAMMED), even on DIRECT (ignoreTowers) channels
+    unless JamDirect = false. Radios just outside it (Radius .. Radius + Fringe) get heavy static.
+    The owner can pick it up (item back); the jobs in DisableJobs can disable it (destroyed).
+]]
+Config.Jammers = {
+    Enabled = true,
+    Item = 'radio_jammer',
+    Model = 'ch_prop_ch_mobile_jammer_01x',
+    Radius = 75.0,
+    Fringe = 40.0,
+    Battery = 600,        -- seconds before it dies (the dead jammer stays until picked up or disabled)
+    PlaceTime = 4000,     -- ms progress bar
+    MaxPerPlayer = 1,
+    JamDirect = true,
+    DisableJobs = { 'leo' },
+    DisableTime = 5000,
+}
+
+--[[
+    Placed towers: admins place GTA props as towers with /radiotowers. They're saved in the
+    blaze_radio_towers table and work like Config.Towers. Any GTA model name works; these show in the picker.
+]]
+Config.TowerPlacement = {
+    Enabled = true,
+    Admin = 'group.admin',   -- ace that may use /radiotowers
+    DefaultRange = 2000.0,
+    DrawDistance = 600.0,    -- props spawn for players within this distance
+    Props = {
+        { model = 'prop_mobile_mast_1',      label = 'Cell mast (tall)' },
+        { model = 'prop_mobile_mast_2',      label = 'Cell mast (short)' },
+        { model = 'prop_radiomast01',        label = 'Radio mast' },
+        { model = 'prop_radiomast02',        label = 'Radio mast 2' },
+        { model = 'prop_mast_01',            label = 'Lattice mast' },
+        { model = 'prop_air_mast_01',        label = 'Airport mast' },
+        { model = 'prop_air_mast_02',        label = 'Airport mast 2' },
+        { model = 'ba_prop_battle_mast_01a', label = 'Rooftop mast' },
+        { model = 'bkr_prop_mast_01a',       label = 'Small mast' },
+        { model = 'prop_aerial_01a',         label = 'Rooftop aerial A' },
+        { model = 'prop_aerial_01b',         label = 'Rooftop aerial B' },
+        { model = 'prop_aerial_01c',         label = 'Rooftop aerial C' },
+        { model = 'prop_aerial_01d',         label = 'Rooftop aerial D' },
+        { model = 'prop_satdish_l_01',       label = 'Satellite dish (large)' },
+        { model = 'prop_satdish_l_02',       label = 'Satellite dish (large) 2' },
+    },
+}
+
+--[[
     Listed channels. Anything not listed is open to everyone and shows as "CH <number>".
       label     = name on the HUD and screen
       jobs      = job names (or Qbox job types, e.g. 'leo', 'ems') allowed on it. Leave out for an open channel.
@@ -124,6 +188,16 @@ end
 function Config.IsLocked(ch)
     local cfg = Config.Channels[ch]
     return cfg ~= nil and cfg.jobs ~= nil and #cfg.jobs > 0
+end
+
+-- True if a Qbox job matches any name/type in list (and is on duty when Config.RequireOnDuty)
+function Config.JobInList(job, list)
+    if not job or not list then return false end
+    if Config.RequireOnDuty and not job.onduty then return false end
+    for i = 1, #list do
+        if job.name == list[i] or (job.type and job.type == list[i]) then return true end
+    end
+    return false
 end
 
 -- job = Qbox PlayerData.job

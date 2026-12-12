@@ -10,6 +10,9 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `oxmysql`, `pma-voice`. Notifica
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
 - Radio nicknames, saved in the database. Call signs come from the Qbox `callsign` metadata.
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
+- Mobile repeaters: on-duty units park a command vehicle and raise its mast (ox_target or `/repeater`). It works as a tower (about 1500 m) until the vehicle moves, the engine stops or the unit goes off duty. Radios linked to it show `RPT · <call sign>`.
+- Jammers: a `radio_jammer` item anyone can place. Radios within 75 m get no signal (`JAMMED`) and radios just outside it get heavy static. The battery lasts 10 minutes. The owner can pick it up, and police can disable it.
+- Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
 - The radio is an `ox_inventory` item. Players who drop, store or lose it are disconnected from the channel.
 
 ## Install
@@ -26,13 +29,24 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `oxmysql`, `pma-voice`. Notifica
        allowArmed = true,
    },
    ```
-3. In `server.cfg`, start it after pma-voice and ox_inventory:
+3. Add the jammer item too:
+   ```lua
+   ['radio_jammer'] = {
+       label = 'Radio Jammer',
+       weight = 2500,
+       stack = true,
+       close = true,
+       description = 'Blocks radio signals nearby',
+       client = { export = 'blaze_radio.useJammer' },
+   },
+   ```
+4. In `server.cfg`, start it after pma-voice and ox_inventory:
    ```
    ensure blaze_radio
    ```
-4. Stop any other radio resource (for example qbx_radio or mm_radio).
+5. Stop any other radio resource (for example qbx_radio or mm_radio).
 
-The `blaze_radio_profiles` table is created automatically on first start.
+The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatically on first start. `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
 
 ## Controls
 | Key / command | What it does |
@@ -47,12 +61,17 @@ The `blaze_radio_profiles` table is created automatically on first start.
 | Orange top button | Emergency button (coming in a later version) |
 | `/radiohud` | Show or hide the HUD (saved) |
 | `/radiosignal` | Your bars, linked tower, nearest tower and coordinates |
+| `/repeater` | Raise or lower the mobile repeater (driver seat of a command vehicle) |
+| `/radiotowers` | Admin: place, list, teleport to and delete towers. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
 
 ## Configuration (`config.lua`)
 - `Config.Channels`: labels, allowed jobs (job names or Qbox job types such as `leo` and `ems`), `encrypted`, and `ignoreTowers` for channels that work anywhere.
 - `Config.Towers`: tower locations and ranges. The coordinates are approximate. Use `/radiosignal` in game to fine-tune them.
 - `Config.Signal`: turn coverage on or off, and tune the vehicle boosts, the indoor penalty and the static.
-- `Config.AgencyTags`: the agency printed on the radio's asset tag, by job.
+- `Config.Repeaters`: command vehicle spawn codes, jobs, range, deploy time, how far the vehicle can move.
+- `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
+- `Config.TowerPlacement`: admin ace, default range, prop draw distance and the prop list in the picker (any GTA model name also works).
+- `Config.AgencyTags`: the agency printed on the radio's battery ID plate, by job.
 - `Config.RadioScale`: the handheld's size on screen.
 
 ## License

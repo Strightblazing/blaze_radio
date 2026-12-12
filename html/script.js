@@ -109,7 +109,7 @@ function renderRx() {
     el.softMid.textContent = ui.screen.power && n ? `${n} on channel` : '';
     if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
     if (!ui.screen.power) { setBanner('', '', 'Type a channel or press ▲'); return; }
-    if (ui.signal.cutOff) { setBanner('err', '!', 'NO SIGNAL'); return; }
+    if (ui.signal.cutOff) { setBanner('err', '!', ui.signal.jammed ? 'JAMMED' : 'NO SIGNAL'); return; }
     const selfId = ui.hud.selfId;
     if (ui.talking.has(selfId)) {
         const me = memberById(selfId);
@@ -202,7 +202,7 @@ function renderSignal() {
     const nosvc = g.enabled && g.bars === 0;
     el.tft.classList.toggle('nosvc', nosvc);
     el.tft.classList.toggle('weak', g.enabled && g.bars > 0 && g.bars <= 2);
-    el.stTower.textContent = !g.enabled ? 'CELLTOWA' : nosvc ? 'NO SERVICE' : (g.tower || 'CELLTOWA');
+    el.stTower.textContent = !g.enabled ? 'CELLTOWA' : g.jammed ? 'JAMMED' : nosvc ? 'NO SERVICE' : (g.tower || 'CELLTOWA');
 }
 
 /* Radio static: band-passed noise, choppy on 1 bar. Made in WebAudio, no sound file. */

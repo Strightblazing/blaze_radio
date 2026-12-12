@@ -9,6 +9,7 @@ local sig = {
     bars = 4,
     tower = nil,   -- short name of the tower you're linked to
     cutOff = false,
+    jammed = false,
     sent = false,  -- NUI has had at least one update
 }
 
@@ -22,10 +23,41 @@ local function channelIgnoresTowers(ch)
     return cfg and cfg.ignoreTowers == true or false
 end
 
--- Returns strength 0-1, the tower giving it, and the nearest tower + flat distance (for /radiosignal)
+-- Every tower right now: Config.Towers + admin-placed towers + deployed mobile repeaters
+local function allTowers()
+    local list = {}
+    for i = 1, #Config.Towers do list[#list + 1] = Config.Towers[i] end
+    for _, t in ipairs(GlobalState.blazeRadioTowers or {}) do
+        list[#list + 1] = { label = t.label, short = t.short, coords = vec3(t.x, t.y, t.z), range = t.range }
+    end
+    for _, r in ipairs(GlobalState.blazeRadioRepeaters or {}) do
+        list[#list + 1] = { label = 'Mobile repeater (' .. r.short .. ')', short = r.short, coords = vec3(r.x, r.y, 0.0), range = r.range, mobile = true }
+    end
+    return list
+end
+
+-- Jamming at pos: 'jammed' inside an active jammer, 'fringe' just outside it, nil when clear
+local function jamAt(pos)
+    if not Config.Jammers.Enabled then return nil end
+    local result
+    for _, j in ipairs(GlobalState.blazeRadioJammers or {}) do
+        if j.active then
+            local d = #(pos - vec3(j.x, j.y, j.z))
+            if d <= j.radius then return 'jammed' end
+            if d <= j.radius + j.fringe then result = 'fringe' end
+        end
+    end
+    return result
+end
+Radio.jamAt = jamAt
+
+-- Returns strength 0-1, the tower giving it, the nearest tower + flat distance (for /radiosignal), and the jam state
 local function measure()
     local ped = cache.ped
     local pos = GetEntityCoords(ped)
+
+    local jam = jamAt(pos)
+    if jam == 'jammed' then return 0.0, nil, nil, 0, jam end
 
     local boost = 1.0
     local veh = cache.vehicle
@@ -33,10 +65,11 @@ local function measure()
         boost = GetVehicleClass(veh) == 18 and S.EmergencyBoost or S.VehicleBoost
     end
 
+    local towers = allTowers()
     local best, bestTower = 0.0, nil
     local nearest, nearestDist = nil, math.huge
-    for i = 1, #Config.Towers do
-        local t = Config.Towers[i]
+    for i = 1, #towers do
+        local t = towers[i]
         local d = #(pos.xy - t.coords.xy)
         if d < nearestDist then nearest, nearestDist = t, d end
         local s = 1.0 - d / (t.range * boost)
@@ -48,8 +81,10 @@ local function measure()
         if IsPedSwimmingUnderWater(ped) then best = 0 end
     end
     if best <= 0 then best, bestTower = 0.0, nil end
+    -- fringe of a jammer: never better than 1 bar (heavy static)
+    if jam == 'fringe' and best > 0 then best = math.min(best, S.Bars[3] - 0.01) end
 
-    return best, bestTower, nearest, nearestDist
+    return best, bestTower, nearest, nearestDist, jam
 end
 
 local function barsFor(strength)
@@ -66,6 +101,7 @@ function Radio.pushSignal()
         bars = sig.bars,
         tower = sig.tower,
         cutOff = sig.cutOff,
+        jammed = sig.jammed,
         enabled = S.Enabled,
     })
 end
@@ -80,7 +116,7 @@ local function cutOff()
     end
     exports['pma-voice']:addRadioDisableBit(S.DisableBit)
     NUI.send('talkReset')
-    notify('No signal. Get closer to a tower.', 'error')
+    notify(sig.jammed and 'Radio jammed. Something nearby is blocking the signal.' or 'No signal. Get closer to a tower.', 'error')
 end
 
 local function restore(silent)
@@ -90,13 +126,19 @@ local function restore(silent)
 end
 
 function Radio.refreshSignal()
-    local bars, tower
-    if not S.Enabled or channelIgnoresTowers(state.channel) then
-        bars, tower = 4, S.Enabled and 'DIRECT' or nil
+    local bars, tower, jam
+    if not S.Enabled then
+        bars, tower = 4, nil
+    elseif channelIgnoresTowers(state.channel) then
+        jam = Config.Jammers.JamDirect and jamAt(GetEntityCoords(cache.ped)) == 'jammed' and 'jammed' or nil
+        bars, tower = jam and 0 or 4, jam and 'JAMMED' or 'DIRECT'
     else
-        local strength, t = measure()
-        bars, tower = barsFor(strength), t and t.short or nil
+        local strength, t, _, _, j = measure()
+        jam = j
+        bars, tower = barsFor(strength), j == 'jammed' and 'JAMMED' or (t and t.short or nil)
     end
+    local jammed = jam == 'jammed'
+    if jammed ~= sig.jammed then sig.jammed = jammed; sig.sent = false end
 
     local changed = bars ~= sig.bars or tower ~= sig.tower or not sig.sent
     if bars ~= sig.bars or LocalPlayer.state.radioSignal == nil then
@@ -122,7 +164,10 @@ end
 
 -- Static level (0-1) for a talker: the weaker of your link and theirs
 function Radio.staticFor(src)
-    if not S.Enabled or channelIgnoresTowers(state.channel) then return 0 end
+    if not S.Enabled then return 0 end
+    if channelIgnoresTowers(state.channel) then
+        return Config.Jammers.JamDirect and jamAt(GetEntityCoords(cache.ped)) == 'fringe' and (S.Static[1] or 0) or 0
+    end
     local theirs = tonumber(Player(src).state.radioSignal) or 4
     local eff = math.max(1, math.min(sig.bars, theirs))
     return S.Static[eff] or 0
@@ -138,12 +183,13 @@ CreateThread(function()
 end)
 
 RegisterCommand('radiosignal', function()
-    local strength, tower, nearest, dist = measure()
+    local strength, tower, nearest, dist, jam = measure()
     local pos = GetEntityCoords(cache.ped)
     local lines = {
         ('Signal: %d/4 bars (%d%%)'):format(barsFor(strength), math.floor(strength * 100 + 0.5)),
-        tower and ('Linked to: %s'):format(tower.label) or 'Linked to: none',
+        jam == 'jammed' and 'Linked to: none (JAMMED)' or (tower and ('Linked to: %s'):format(tower.label) or 'Linked to: none'),
     }
+    if jam == 'fringe' then lines[#lines + 1] = 'A jammer nearby is causing interference.' end
     if nearest then
         lines[#lines + 1] = ('Nearest tower: %s, %d m (range %d m)'):format(nearest.label, math.floor(dist), math.floor(nearest.range))
     end

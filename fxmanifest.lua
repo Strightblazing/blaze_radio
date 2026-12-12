@@ -16,11 +16,15 @@ client_scripts {
     'client/nui.lua',
     'client/main.lua',
     'client/signal.lua',
+    'client/repeater.lua',
+    'client/jammer.lua',
+    'client/towers.lua',
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'server/main.lua',
+    'server/sites.lua',
 }
 
 ui_page 'html/index.html'
@@ -38,4 +42,5 @@ dependencies {
     'ox_inventory',
     'oxmysql',
     'pma-voice',
+    'ox_target',
 }
