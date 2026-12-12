@@ -422,3 +422,18 @@ CreateThread(function()
         end
     end
 end)
+
+-- Channel list on the radio: how many are on each channel (only channels this player may use)
+lib.callback.register('blaze_radio:channelCounts', function(src, chs)
+    local out = {}
+    if type(chs) ~= 'table' then return out end
+    for i = 1, math.min(#chs, 300) do
+        local ch = Config.NormalizeChannel(chs[i])
+        local n = 0
+        if ch and canUseChannel(src, ch) then
+            for _ in pairs(RadioChannelMembers(ch)) do n = n + 1 end
+        end
+        out[i] = n
+    end
+    return out
+end)

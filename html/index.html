@@ -65,7 +65,7 @@
                     </div>
                     <div class="tft-main">
                         <div id="t-zone">CH --</div>
-                        <div id="t-num" class="t-num">--</div>
+                        <div class="t-numrow"><div id="t-num" class="t-num">--</div><button id="t-fav" class="t-fav" title="Favourite this channel" aria-label="Favourite this channel">☆</button></div>
                         <div id="t-label">--</div>
                         <div class="t-unit-row"><span id="t-unit"></span><span id="t-right">VOL 7</span></div>
                         <div id="t-banner" class="t-banner"><span id="t-banner-tag" class="tag">RX</span><span id="t-banner-text">--</span></div>
@@ -90,13 +90,17 @@
                             <div class="menu-title">MENU</div>
                             <button class="menu-item" data-go="presets">Presets</button>
                             <button class="menu-item" data-action="scan" id="menu-scan">Scan: off</button>
-                            <button class="menu-item" data-go="channel">Channel</button>
+                            <button class="menu-item" data-go="chlist">Channels</button>
                             <button class="menu-item" data-go="nickname">Nickname</button>
                             <button class="menu-item" data-action="signalFinder">Signal finder</button>
                             <button class="menu-item" data-action="talkStyle" id="menu-talk">Talk style</button>
                             <button class="menu-item" data-go="display">Settings</button>
                             <button class="menu-item" data-action="layout">Move / resize</button>
                             <button class="menu-item dim" data-action="back">Back</button>
+                        </div>
+                        <div class="menu-view hidden" data-view="chlist">
+                            <div class="menu-title chl-head"><span>CHANNELS</span><span class="chl-tabs"><button class="chl-tab" data-tab="fav">★ FAV</button><button class="chl-tab" data-tab="all">ALL</button></span></div>
+                            <div id="chl-list" class="chl-list"></div>
                         </div>
                         <div class="menu-view hidden" data-view="display">
                             <div class="menu-title">SETTINGS · <span id="disp-bar" title="Brightness"></span></div>

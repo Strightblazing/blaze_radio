@@ -579,6 +579,7 @@ function renderScreen() {
     // APX style: zone on top, the channel number big, the name under it
     el.zone.textContent = s.power ? `ZONE · ${(s.zone || 'CELLTOWA').toUpperCase()}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
     el.num.textContent = s.power ? padChannel(s.channel) : '--';
+    renderFavStar();
     setLabel(s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : (s.batteryDead ? 'NO POWER' : 'STANDBY'));
     el.unit.textContent = [s.unit, s.name].filter(Boolean).join(' · ');
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
@@ -822,7 +823,7 @@ function updateStatic() {
 /* ---------- menu ---------- */
 let menuView = 'home';
 let menuSel = 0;
-const viewItems = () => [...el.menu.querySelectorAll(`[data-view="${menuView}"] .menu-item:not(.hidden)`)];
+const viewItems = () => [...el.menu.querySelectorAll(`[data-view="${menuView}"] :is(.menu-item, .chl-row, .chl-enter):not(.hidden)`)];
 const homeItems = viewItems;
 
 function renderMenuSel() {
@@ -837,6 +838,7 @@ function renderMenuSel() {
 function fitMenu() {
     const view = el.menu.querySelector('.menu-view:not(.hidden)');
     if (!view || el.menu.classList.contains('hidden')) return;
+    if (view.dataset.view === 'chlist') return; // channel list: fixed two-line rows that scroll
     const title = view.querySelector('.menu-title');
     const avail = view.clientHeight - (title ? title.offsetHeight + 6 : 0);
     if (avail <= 0) return;
@@ -867,6 +869,57 @@ el.menu.addEventListener('click', (e) => {
     inp.focus();
 }, true);
 
+/* ---------- channel list: every channel you may join, with favourites (★) ---------- */
+const chl = { list: null, current: null, tab: null };
+function renderChannelList() {
+    const box = $('chl-list');
+    if (!box) return;
+    const list = chl.list || [];
+    const favs = list.filter((c) => c.fav);
+    if (!chl.tab && chl.list) chl.tab = favs.length ? 'fav' : 'all';
+    document.querySelectorAll('.chl-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === chl.tab));
+    const rows = chl.tab === 'all' ? list : favs;
+    const cur = chl.current || (ui.screen.power ? ui.screen.channel : null);
+    let html = '';
+    if (!chl.list) html = '<div class="chl-empty">Loading channels...</div>';
+    else if (!rows.length) html = '<div class="chl-empty">No favourites yet.<br>Open ALL and tap ☆ to add one.</div>';
+    for (const c of rows) {
+        const n = c.count || 0;
+        html += `<button class="chl-row${c.channel === cur ? ' cur' : ''}" data-join="${esc(c.channel)}">`
+            + `<span class="chl-ch">${esc(c.channel)}</span>`
+            + `<span class="chl-txt"><span class="chl-name">${esc(c.named ? c.label : 'Channel ' + c.channel)}</span>`
+            + `<span class="chl-sub"><i class="chl-dot${n ? ' on' : ''}"></i>${n} on${c.channel === cur ? ' · you' : ''}<span class="chl-sec">${c.locked ? 'SECURE' : 'OPEN'}</span></span></span>`
+            + `<span class="chl-star${c.fav ? ' on' : ''}" data-fav="${esc(c.channel)}">${c.fav ? '★' : '☆'}</span></button>`;
+    }
+    html += '<button class="chl-enter" data-go="channel"># Enter a number</button>';
+    box.innerHTML = html;
+    // long names: shrink a little (13 -> 11 px), then wrap onto two lines (the row grows) so the whole name shows
+    box.querySelectorAll('.chl-name').forEach((n) => {
+        for (let f = 13; f > 11 && n.scrollWidth > n.clientWidth + 0.5; f -= 0.5) n.style.fontSize = f - 0.5 + 'px';
+        if (n.scrollWidth > n.clientWidth + 0.5) n.classList.add('two');
+    });
+    if (menuView === 'chlist') renderMenuSel();
+}
+function toggleFav(channel) {
+    post('favToggle', { channel });
+    if (chl.list) for (const c of chl.list) if (c.channel === channel) c.fav = !c.fav;
+    if (ui.screen.power && ui.screen.channel === channel) { ui.screen.fav = !ui.screen.fav; renderFavStar(); }
+}
+function renderFavStar() {
+    const b = $('t-fav');
+    if (!b) return;
+    b.classList.toggle('hidden', !ui.screen.power);
+    b.classList.toggle('on', !!ui.screen.fav);
+    b.textContent = ui.screen.fav ? '★' : '☆';
+}
+$('t-fav').addEventListener('click', (e) => { e.stopPropagation(); if (!ui.screen.power) return; click(); toggleFav(ui.screen.channel); });
+el.menu.addEventListener('click', (e) => {
+    const star = e.target.closest('[data-fav]');
+    if (star) { e.stopPropagation(); click(); toggleFav(star.dataset.fav); renderChannelList(); return; }
+    const tab = e.target.closest('.chl-tab');
+    if (tab) { e.stopPropagation(); click(); chl.tab = tab.dataset.tab; renderChannelList(); }
+}, true);
+
 function showView(name) {
     menuView = name;
     el.menu.querySelectorAll('.menu-view').forEach((v) => v.classList.toggle('hidden', v.dataset.view !== name));
@@ -878,6 +931,7 @@ function showView(name) {
         setTimeout(() => el.inNick.focus(), 0);
     } else {
         if (name === 'presets') renderPresetList();
+        if (name === 'chlist') { chl.tab = null; renderChannelList(); post('channelList'); }
         menuSel = name === 'presets' ? Math.max(0, (ui.screen.preset || 1) - 1) : 0;
         document.activeElement && document.activeElement.blur();
         renderMenuSel();
@@ -980,7 +1034,7 @@ document.querySelectorAll('.t-tile').forEach((t) => t.addEventListener('click', 
     switch (t.dataset.tile) {
         case 'scan': post('scanToggle'); break;
         case 'presets': openMenu(); showView('presets'); break;
-        case 'channel': openMenu(); showView('channel'); break;
+        case 'channel': openMenu(); showView('chlist'); break;
         case 'finder': post('signalFinder'); break;
     }
 }));
@@ -1042,6 +1096,7 @@ function setDisplay(change) {
 
 function menuAction(btn) {
     if (btn.dataset.go) return showView(btn.dataset.go);
+    if (btn.dataset.join) { post('setChannel', { channel: btn.dataset.join }); closeMenu(); return; }
     if (btn.dataset.preset) {
         const slot = Number(btn.dataset.preset);
         if (!ui.presets[slot]) return;
@@ -1470,6 +1525,11 @@ window.addEventListener('message', (event) => {
             break;
         case 'close':
             closeRadio();
+            break;
+        case 'channelList':
+            chl.list = (data && data.list) || [];
+            chl.current = data && data.current;
+            renderChannelList();
             break;
         case 'screen': {
             const prev = ui.screen || {};

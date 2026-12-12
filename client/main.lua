@@ -121,6 +121,81 @@ local function pushPresets()
 end
 Radio.pushPresets = pushPresets
 
+---------------------------------------------------------------------
+-- Channel list + favourites (the CH tile, MENU > Channel): every channel you may join, with how many
+-- are on it; star the ones you use. Saved per character. First time: your job's channels start starred.
+---------------------------------------------------------------------
+local favs, favsCid = nil, nil
+
+local function loadFavs()
+    local cid = currentCid()
+    if favs and cid == favsCid then return favs end
+    favsCid, favs = cid, {}
+    if not cid then return favs end
+    local raw = GetResourceKvpString('blaze_radio:favs:' .. cid)
+    if raw then
+        local ok, data = pcall(json.decode, raw)
+        if ok and type(data) == 'table' then
+            for _, v in ipairs(data) do
+                local ch = Config.NormalizeChannel(v)
+                if ch then favs[#favs + 1] = ch end
+            end
+        end
+    else
+        local pd = exports.qbx_core:GetPlayerData()
+        for ch in pairs(Config.Channels) do
+            if pd and Config.IsLocked(ch) and Config.JobAllowed(ch, pd.job) then favs[#favs + 1] = ch end
+        end
+        table.sort(favs)
+    end
+    return favs
+end
+
+local function isFav(ch)
+    for _, v in ipairs(loadFavs()) do if v == ch then return true end end
+    return false
+end
+
+local function pushChannelList()
+    local list, seen = {}, {}
+    local function add(ch)
+        if seen[ch] or not canJoinLocal(ch) then return end
+        seen[ch] = true
+        local cfg = Config.Channels[ch]
+        list[#list + 1] = {
+            ch = ch,
+            channel = Config.FormatChannel(ch),
+            label = Config.ChannelLabel(ch),
+            named = cfg ~= nil,
+            locked = Config.IsLocked(ch),
+            encrypted = cfg ~= nil and cfg.encrypted == true,
+            fav = isFav(ch),
+        }
+    end
+    for ch in pairs(Config.Channels) do add(ch) end
+    for _, ch in ipairs(loadFavs()) do add(ch) end
+    table.sort(list, function(a, b) return a.ch < b.ch end)
+    local asked = {}
+    for i, e in ipairs(list) do asked[i] = e.ch end
+    local counts = lib.callback.await('blaze_radio:channelCounts', false, asked) or {}
+    for i, e in ipairs(list) do e.count = counts[i] or 0; e.ch = nil end
+    NUI.send('channelList', { list = list, current = state.channel ~= 0 and Config.FormatChannel(state.channel) or nil })
+end
+Radio.pushChannelList = function() CreateThread(pushChannelList) end
+
+local pushScreenLater -- set below (pushScreen is defined after this block)
+function Radio.toggleFav(raw)
+    local ch = Config.NormalizeChannel(raw)
+    if not ch then return end
+    loadFavs()
+    if not favsCid then return end
+    local found
+    for i, v in ipairs(favs) do if v == ch then found = i break end end
+    if found then table.remove(favs, found) else favs[#favs + 1] = ch; table.sort(favs) end
+    SetResourceKvp('blaze_radio:favs:' .. favsCid, json.encode(favs))
+    if pushScreenLater then pushScreenLater() end
+end
+
 -- Admin pushed the job's default presets (/radiochannels > Default presets > Send to players now)
 RegisterNetEvent('blaze_radio:client:applyJobPresets', function()
     loadPresets()
@@ -160,6 +235,7 @@ local function screenData()
         volume = state.volume,
         pending = state.target ~= nil and state.target ~= state.channel,
         preset = presetFor(ch),
+        fav = ch ~= 0 and isFav(ch) or false,
         model = radioModel(),
         battery = Radio.batteryLevel and Radio.batteryLevel() or nil,
         batteryDead = Radio.batteryDead and Radio.batteryDead() or false,
@@ -169,6 +245,7 @@ end
 local function pushScreen()
     NUI.send('screen', screenData())
 end
+pushScreenLater = pushScreen
 Radio.onBatteryChanged = function() NUI.send('screen', screenData()) end
 
 local function pushHud()
