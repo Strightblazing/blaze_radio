@@ -5,7 +5,7 @@ A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the
 Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
 ## Features
-- One handheld for everyone: the TX-9. Black touch case with a big black-glass screen in the APX style: zone, a big channel number and the channel name on top, the talk banner, who is on the channel (talkers lit green), four touch tiles (Scan, Presets, Channel, Signal) and soft keys, CH and VOL knobs on top and an orange emergency key on the side. The Blaze Scriptworks flame mark is pressed into the round emblem in the case colour. The case image comes from mm_radio (GPL-3.0).
+- One handheld for everyone: the TX-9. Black touch case with a big black-glass screen in the APX style: zone, a big channel number and the channel name on top, the talk banner, who is on the channel (talkers lit green), four touch tiles (Scan, Presets, Channel, Signal) and soft keys, two working knobs on top and an orange emergency key on the side. The Blaze Scriptworks flame mark is pressed into the round emblem in the case colour. The case image comes from mm_radio (GPL-3.0).
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
 - Signal finder (`/radiosignal` or MENU > Signal finder): works like a metal detector. The radio beeps faster and higher the stronger the signal, a meter at the top of the screen shows strength, your best reading and which way the tower is, the map shows every tower's coverage as a circle (yours in green), and your character holds the radio out and sweeps it side to side.
@@ -86,8 +86,8 @@ The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tabl
 |---|---|
 | Use the item, or **F10** | Open or close the handheld (ESC also closes it) |
 | pma-voice radio key | Push to talk (unchanged) |
-| **▲ / ▼** (or the channel knob, or arrow keys) | Step through channels you're allowed on |
-| **◀ / ▶** (or the volume knob) | Radio volume, 0 to 10 (saved) |
+| **Channel knob** (scroll, drag or click a side; or arrow keys) | Step through channels you're allowed on. While the radio is off it only sets the channel it turns on to |
+| **On / off / volume knob** (scroll, drag or click a side) | Volume 1 to 10 (saved), with a volume bar on the screen. Down past 1 clicks the radio off; up while off turns it on |
 | **Hold 1–9** (keypad or number keys) | Save the current channel as a preset in that slot (a green dot marks saved keys) |
 | **Tap 1–9** | Jump to that preset. On an empty key, it starts typing a channel instead |
 | **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. Start with **#** to type a channel that begins with a saved key. **✱** is the decimal point (# 3 ✱ 5 # = CH 3.5) |
