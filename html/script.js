@@ -472,8 +472,8 @@ function renderScreen() {
 /* LED: one status light, most important state wins
    red = you transmit · flashing red/orange = emergency · green = someone talks on your channel
    blinking green = someone talks on a scanned channel · amber breathing = charging · green (dim) = charged
-   fast red blink = critical battery · amber blink = low battery · dark = idle or off */
-const LED_STATES = ['tx', 'rx', 'scan', 'emer', 'charging', 'charged', 'critical', 'low'];
+   fast red blink = critical battery · amber blink = low battery · slow green blink = on, idle · dark = off */
+const LED_STATES = ['tx', 'rx', 'scan', 'emer', 'charging', 'charged', 'critical', 'low', 'idle'];
 function ledState() {
     const s = ui.screen, b = ui.battery || {}, selfId = ui.hud.selfId;
     if (!s.power || s.batteryDead) return '';
@@ -488,7 +488,7 @@ function ledState() {
         if (lv <= (th.critical ?? 5)) return 'critical';
         if (lv <= (th.low ?? 15)) return 'low';
     }
-    return '';
+    return 'idle'; // on and nothing going on: slow green blink
 }
 function renderLed() {
     const mode = ledState();
