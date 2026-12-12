@@ -24,6 +24,7 @@ client_scripts {
     'client/scan.lua',
     'client/anim.lua',
     'client/hold.lua',
+    'client/finder.lua',
     'client/mandown.lua',
     'client/blips.lua',
 }

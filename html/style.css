@@ -281,6 +281,53 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .hud-bars.b0 { color: #e05a5a; }
 .hud-bars.b0 i { opacity: .35; }
 
+/* ---------------- Signal finder (metal-detector style) ---------------- */
+.finder {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    width: 280px;
+    margin-left: -140px;
+    padding: 9px 12px 9px;
+    background: rgba(14, 16, 20, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    color: #e9edf2;
+    font-size: 12px;
+    transform: scale(calc(var(--hs, 1) * 1.1));
+    transform-origin: top center;
+}
+.f-head { display: flex; align-items: center; gap: 8px; }
+.f-title { flex: 1; font-weight: 700; letter-spacing: .12em; font-size: 11px; color: #9fb0c4; }
+.f-bars { height: 12px; color: #4dff8f; }
+.f-pct { font: 700 15px Consolas, 'Courier New', monospace; min-width: 44px; text-align: right; }
+.f-meter {
+    position: relative;
+    height: 12px;
+    margin: 7px 0 6px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 9px, transparent 9px 11px);
+    overflow: hidden;
+}
+.f-meter i {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+    background: repeating-linear-gradient(90deg, var(--fc, #4dff8f) 0 9px, transparent 9px 11px);
+    box-shadow: 0 0 10px var(--fc, #4dff8f);
+    transition: width .2s linear;
+}
+.f-meter b { position: absolute; top: -1px; bottom: -1px; width: 2px; left: 0; background: #fff; opacity: .7; transition: left .4s; }
+.f-foot { display: flex; align-items: center; gap: 7px; color: #c9d3df; }
+.f-arrow { width: 16px; height: 16px; color: #4dff8f; flex-shrink: 0; transition: transform .25s; }
+.f-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.finder.weak { --fc: #f1c25b; }
+.finder.weak .f-bars, .finder.weak .f-arrow { color: #f1c25b; }
+.finder.none { --fc: #e05a5a; }
+.finder.none .f-bars, .finder.none .f-arrow { color: #e05a5a; }
+.finder.jammed { --fc: #e05a5a; animation: emerpulse .6s ease-in-out infinite; }
+.finder.jammed .f-arrow { visibility: hidden; }
+.finder.ping .f-bars { filter: brightness(1.6); }
+
 /* ---------------- Layout mode (drag + resize) ---------------- */
 .radio.custom { right: auto; bottom: auto; }
 body.layout .radio, body.layout .hud { cursor: grab; outline: 2px dashed rgba(127, 224, 176, .85); outline-offset: 6px; border-radius: 12px; }

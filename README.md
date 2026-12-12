@@ -8,6 +8,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Three handhelds that share one screen and one set of controls: PX-6 (black, full keypad), XG-200 (yellow, antenna on the right) and PX-8 XE (lime, glove knobs). `Config.RadioModels` picks one per job.
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
+- Signal finder (`/radiosignal` or MENU > Signal finder): works like a metal detector. The radio beeps faster and higher the stronger the signal, a meter at the top of the screen shows strength, your best reading and which way the tower is, and your character holds the radio out and sweeps it side to side.
 - Holding the radio: while the handheld is open, your character holds the radio prop and looks at it, so others can see you using it. It pauses while you talk.
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
@@ -89,14 +90,15 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | `/radioscan` (or MENU > Scan) | Turn scan on or off (saved). Scans your presets |
 | `/radiohud` | Show or hide the HUD (saved) |
 | `/radiolayout` | Move and resize the radio and the member list: drag to move, scroll to resize (50 to 150%), **Reset** puts them back. Saved on your PC |
-| `/radiosignal` | Your bars, linked tower, nearest tower and coordinates |
+| `/radiosignal` | Signal finder on or off (beeps, meter, sweep) |
+| `/radiosignal info` | Text report: your bars, linked tower, nearest tower and coordinates |
 | `/repeater` | Raise or lower the mobile repeater (driver seat of a command vehicle) |
 | `/radiotowers` | Admin: place, list, teleport to and delete towers. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
 
 ## Configuration (`config.lua`)
 - `Config.Channels`: labels, allowed jobs (job names or Qbox job types such as `leo` and `ems`), `encrypted`, `ignoreTowers` for channels that work anywhere, and `scan` for extra jobs that may listen in with scan mode.
 - `Config.Scan`: turn scan on or off, and the scanned audio volume.
-- `Config.Towers`: tower locations and ranges. The coordinates are approximate. Use `/radiosignal` in game to fine-tune them.
+- `Config.Towers`: tower locations and ranges. The coordinates are approximate. Use `/radiosignal info` in game to fine-tune them.
 - `Config.Signal`: turn coverage on or off, and tune the vehicle boosts, the indoor penalty and the static.
 - `Config.Repeaters`: command vehicle spawn codes, jobs, range, deploy time, how far the vehicle can move.
 - `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
@@ -105,6 +107,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
 - `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.SignalFinder`: on or off, beeps, the sweep (angle and speed), timeout, and the animation (Pazeee "bad signal" style or the GTA fallback). Off = `/radiosignal` shows a text report instead.
 - `Config.HoldAnim`: on or off, and the animation and prop shown while the radio is open.
 - `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.
 - `Config.Talkaround`: on or off, and the direct range.

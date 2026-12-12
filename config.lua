@@ -136,6 +136,27 @@ Config.Tones = {
 
 -- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).
 -- Uses Pazeee_NewRadioEmotes when that resource is started; otherwise the GTA handheld radio prop.
+-- Signal finder (/radiosignal or MENU > Signal finder): like a metal detector. The radio beeps faster and
+-- higher the stronger the signal, a meter shows strength and which way the tower is, and your character
+-- holds the radio out and sweeps it side to side while standing still. Off = /radiosignal shows a text report.
+Config.SignalFinder = {
+    Enabled = true,
+    Beeps = true,
+    Sweep = true,            -- hold the radio out and sweep side to side
+    SweepAngle = 30,         -- degrees each way
+    SweepTime = 1400,        -- ms per sweep
+    Interval = 250,          -- ms between readings
+    Timeout = 120,           -- seconds before it turns itself off
+    Pazeee = true,           -- use Pazeee's "bad signal" style (radio held up) when it's running
+    PazeeeStyle = 'pradioi',
+    -- GTA fallback: arm out, holding the radio up in front
+    Fallback = {
+        dict = 'amb@world_human_tourist_mobile@male@base', anim = 'base',
+        prop = 'prop_cs_hand_radio', bone = 28422,
+        pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0),
+    },
+}
+
 -- Holding the radio: while the handheld is open, your character holds the GTA radio prop and looks at it,
 -- so other players can see you're using or setting up your radio. It pauses while you talk.
 Config.HoldAnim = {

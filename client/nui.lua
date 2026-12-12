@@ -43,4 +43,8 @@ cb('talkStyle', function()
     Radio.close()
     Radio.openTalkStyleMenu()
 end)
+cb('signalFinder', function()
+    Radio.close()
+    if Radio.toggleFinder then Radio.toggleFinder() else Radio.signalReport() end
+end)
 cb('layoutSave', function(data) Radio.saveLayout(data.layout) end)

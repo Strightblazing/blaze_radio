@@ -239,7 +239,12 @@ CreateThread(function()
     end
 end)
 
-RegisterCommand('radiosignal', function()
+-- for the signal finder (client/finder.lua)
+Radio.measureSignal = function() return measure() end
+Radio.barsFor = function(strength) return barsFor(strength) end
+
+-- Text report of your signal (/radiosignal when the signal finder is off)
+function Radio.signalReport()
     local strength, tower, nearest, dist, jam = measure()
     local pos = GetEntityCoords(cache.ped)
     local lines = {
@@ -252,6 +257,11 @@ RegisterCommand('radiosignal', function()
     end
     lines[#lines + 1] = ('You: %.1f, %.1f, %.1f'):format(pos.x, pos.y, pos.z)
     lib.notify({ title = 'Radio signal', description = table.concat(lines, '  \n'), type = 'inform', duration = 10000 })
+end
+
+RegisterCommand('radiosignal', function(_, args)
+    if args[1] == 'info' then return Radio.signalReport() end
+    if Radio.toggleFinder then Radio.toggleFinder() else Radio.signalReport() end
 end, false)
 
 AddEventHandler('onResourceStop', function(res)

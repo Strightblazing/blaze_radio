@@ -33,6 +33,20 @@
     </div>
 
     <!-- Handheld radio (bottom right). The housing is a drawing per model; keys are buttons placed over it by script.js -->
+    <!-- Signal finder (metal-detector style), shown while /radiosignal is on -->
+    <div id="finder" class="finder hidden">
+        <div class="f-head">
+            <span class="f-title">SIGNAL FINDER</span>
+            <span id="f-bars" class="bars f-bars b0"><i></i><i></i><i></i><i></i></span>
+            <span id="f-pct" class="f-pct">0%</span>
+        </div>
+        <div class="f-meter"><i id="f-fill"></i><b id="f-peak"></b></div>
+        <div class="f-foot">
+            <svg id="f-arrow" class="f-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 20 12 16 5 20Z" fill="currentColor"/></svg>
+            <span id="f-info" class="f-info">Searching...</span>
+        </div>
+    </div>
+
     <div id="radio" class="radio model-px6">
         <div class="radio-scale">
             <img id="housing" class="housing" src="housings/px6.svg" alt="" draggable="false">
@@ -64,6 +78,7 @@
                             <button class="menu-item" data-action="scan" id="menu-scan">Scan: off</button>
                             <button class="menu-item" data-go="channel">Channel</button>
                             <button class="menu-item" data-go="nickname">Nickname</button>
+                            <button class="menu-item" data-action="signalFinder">Signal finder</button>
                             <button class="menu-item" data-action="talkStyle" id="menu-talk">Talk style</button>
                             <button class="menu-item" data-action="layout">Move / resize</button>
                             <button class="menu-item" data-action="power">Power off</button>

@@ -487,6 +487,7 @@ function Radio.onNuiReady()
         bootSound = Config.Boot == nil or Config.Boot.Sound ~= false,
         talkAnim = Config.TalkAnim ~= nil and Config.TalkAnim.Enabled == true,
         tones = Config.Tones or {},
+        finder = { beeps = not Config.SignalFinder or Config.SignalFinder.Beeps ~= false },
         layout = loadLayout(),
     })
     pushScreen()

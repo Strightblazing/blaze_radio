@@ -183,6 +183,79 @@ function tone(kind) {
     } catch (e) { /* ignore */ }
 }
 
+/* ---------- signal finder: beeps like a metal detector ---------- */
+const finder = { on: false, data: null, timer: null, ctx: null, peak: 0 };
+function finderBeep(freq, len) {
+    if ((cfg.finder || {}).beeps === false) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!finder.ctx) finder.ctx = new AC();
+    const ctx = finder.ctx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = freq;
+    const v = (Number((cfg.tones || {}).Volume) || 0.25) * 0.35;
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.005);
+    g.gain.setValueAtTime(v, t + len - 0.01);
+    g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + len + 0.02);
+}
+function finderTick() {
+    finder.timer = null;
+    if (!finder.on || !finder.data) return;
+    const d = finder.data;
+    const s = Math.max(0, Math.min(1, Number(d.strength) || 0));
+    let wait;
+    if (d.jammed) {
+        finderBeep(180, 0.18); wait = 1400;              // jammed: low buzz
+    } else if (s <= 0) {
+        finderBeep(420, 0.05); wait = 1800;              // nothing: slow, low tick
+    } else {
+        finderBeep(650 + s * 1150, 0.05);                // stronger = higher...
+        wait = Math.round(950 - s * 860);                // ...and faster (950 ms down to 90 ms)
+        if (s >= 0.97) wait = 70;                        // right on top of it: near solid tone
+    }
+    $('finder').classList.add('ping');
+    setTimeout(() => $('finder').classList.remove('ping'), 60);
+    finder.timer = setTimeout(finderTick, wait);
+}
+function renderFinder(d) {
+    const box = $('finder');
+    if (!d || !d.on) {
+        finder.on = false; finder.data = null; finder.peak = 0;
+        if (finder.timer) { clearTimeout(finder.timer); finder.timer = null; }
+        box.classList.add('hidden');
+        return;
+    }
+    const first = !finder.on;
+    finder.on = true; finder.data = d;
+    const s = Math.max(0, Math.min(1, Number(d.strength) || 0));
+    const pct = Math.round(s * 100);
+    finder.peak = Math.max(finder.peak, pct);
+    box.classList.remove('hidden');
+    box.classList.toggle('jammed', !!d.jammed);
+    box.classList.toggle('none', !d.jammed && s <= 0);
+    box.classList.toggle('weak', !d.jammed && s > 0 && (d.bars || 0) <= 2);
+    $('f-bars').className = 'bars f-bars b' + (d.jammed ? 0 : (d.bars || 0));
+    $('f-pct').textContent = d.jammed ? '--' : pct + '%';
+    $('f-fill').style.width = (d.jammed ? 0 : pct) + '%';
+    $('f-peak').style.left = 'calc(' + finder.peak + '% - 1px)';
+    let info;
+    if (d.jammed) info = 'JAMMED · move away from the jammer';
+    else if (d.target) {
+        const dist = d.dist >= 1000 ? (d.dist / 1000).toFixed(1) + ' km' : d.dist + ' m';
+        info = (d.linked ? '' : 'Nearest: ') + d.target + ' · ' + dist + ' ' + d.compass + (d.fringe ? ' · interference' : '');
+    } else info = 'No towers';
+    $('f-info').textContent = info;
+    $('f-arrow').style.transform = 'rotate(' + (Number(d.arrow) || 0) + 'deg)';
+    if (first) finderTick();
+}
+
 /* ---------- battery on the status bar ---------- */
 function renderBattery() {
     const b = ui.battery;
@@ -593,6 +666,7 @@ function menuAction(btn) {
         case 'power': post('powerOff'); closeMenu(); break;
         case 'layout': closeMenu(); post('layout'); break;
         case 'talkStyle': closeMenu(); post('talkStyle'); break;
+        case 'signalFinder': closeMenu(); post('signalFinder'); break;
         case 'scan': post('scanToggle'); closeMenu(); break;
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
@@ -978,6 +1052,9 @@ window.addEventListener('message', (event) => {
         case 'battery':
             ui.battery = { enabled: data && data.enabled !== false, level: data ? data.level : 100, charging: !!(data && data.charging) };
             renderBattery();
+            break;
+        case 'finder':
+            renderFinder(data);
             break;
         case 'tone':
             if (data && data.kind) tone(data.kind);
