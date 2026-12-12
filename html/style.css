@@ -476,3 +476,29 @@ body.layout .radio { transition: none; }
 .model-case .led::after { content: ''; position: absolute; left: 3px; right: 6px; top: 1px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .18); }
 .model-case .led.rx { background: radial-gradient(ellipse at 40% 35%, #c9ffdc, #39e07c 45%, #138a45); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px rgba(57, 224, 124, .85), 0 0 16px rgba(57, 224, 124, .4); }
 .model-case .led.tx { background: radial-gradient(ellipse at 40% 35%, #ffd2cc, #ff4b3e 45%, #a8180f); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px rgba(255, 75, 62, .85), 0 0 16px rgba(255, 75, 62, .4); }
+
+/* LED states (script.js renderLed) */
+.model-case .led.scan { background: radial-gradient(ellipse at 40% 35%, #c9ffdc, #39e07c 45%, #138a45); animation: ledBlink .5s steps(1) infinite; }
+.model-case .led.emer { animation: ledEmer .4s steps(1) infinite; }
+.model-case .led.charging { background: radial-gradient(ellipse at 40% 35%, #ffe7b8, #ffae1a 45%, #a86a00); animation: ledBreathe 2.2s ease-in-out infinite; }
+.model-case .led.charged { background: radial-gradient(ellipse at 40% 35%, #b8f0cc, #2fb86a 50%, #12613a); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 5px rgba(57, 224, 124, .5); }
+.model-case .led.critical { background: radial-gradient(ellipse at 40% 35%, #ffd2cc, #ff4b3e 45%, #a8180f); animation: ledBlink .35s steps(1) infinite; }
+.model-case .led.low { background: radial-gradient(ellipse at 40% 35%, #ffe7b8, #ffae1a 45%, #a86a00); animation: ledLow 2s steps(1) infinite; }
+@keyframes ledBlink {
+    0% { filter: none; box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px currentColor; }
+    50% { filter: brightness(.25) saturate(.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8); }
+}
+.model-case .led.scan { color: rgba(57, 224, 124, .85); }
+.model-case .led.critical { color: rgba(255, 75, 62, .85); }
+@keyframes ledEmer {
+    0% { background: radial-gradient(ellipse at 40% 35%, #ffd2cc, #ff4b3e 45%, #a8180f); box-shadow: 0 0 9px 1px rgba(255, 75, 62, .9); }
+    50% { background: radial-gradient(ellipse at 40% 35%, #ffe0b8, #ff8c1a 45%, #a84a00); box-shadow: 0 0 9px 1px rgba(255, 140, 26, .9); }
+}
+@keyframes ledBreathe {
+    0%, 100% { filter: brightness(.45); box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 2px rgba(255, 174, 26, .3); }
+    50% { filter: none; box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 8px 1px rgba(255, 174, 26, .8); }
+}
+@keyframes ledLow {
+    0% { filter: none; box-shadow: inset 0 0 1px rgba(0, 0, 0, .4), 0 0 7px rgba(255, 174, 26, .8); }
+    12% { filter: brightness(.25) saturate(.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8); }
+}

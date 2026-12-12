@@ -469,15 +469,30 @@ function renderScreen() {
     renderRx();
 }
 
-function renderLed() {
-    const selfId = ui.hud.selfId;
-    let mode = '';
-    if (ui.screen.power && !ui.signal.cutOff) {
-        if (ui.talking.has(selfId)) mode = 'tx';
-        else if ([...ui.talking].some((id) => id !== selfId) || ui.scanTalkers.size) mode = 'rx';
+/* LED: one status light, most important state wins
+   red = you transmit · flashing red/orange = emergency · green = someone talks on your channel
+   blinking green = someone talks on a scanned channel · amber breathing = charging · green (dim) = charged
+   fast red blink = critical battery · amber blink = low battery · dark = idle or off */
+const LED_STATES = ['tx', 'rx', 'scan', 'emer', 'charging', 'charged', 'critical', 'low'];
+function ledState() {
+    const s = ui.screen, b = ui.battery || {}, selfId = ui.hud.selfId;
+    if (!s.power || s.batteryDead) return '';
+    const live = !ui.signal.cutOff;
+    if (live && ui.talking.has(selfId)) return 'tx';
+    if (ui.emergency && Date.now() < ui.emergency.until) return 'emer';
+    if (live && [...ui.talking].some((id) => id !== selfId)) return 'rx';
+    if (live && ui.scanTalkers.size) return 'scan';
+    if (b.enabled) {
+        const lv = Number(b.level), th = cfg.battery || {};
+        if (b.charging) return lv >= 100 ? 'charged' : 'charging';
+        if (lv <= (th.critical ?? 5)) return 'critical';
+        if (lv <= (th.low ?? 15)) return 'low';
     }
-    el.led.classList.toggle('tx', mode === 'tx');
-    el.led.classList.toggle('rx', mode === 'rx');
+    return '';
+}
+function renderLed() {
+    const mode = ledState();
+    for (const k of LED_STATES) el.led.classList.toggle(k, k === mode);
 }
 
 function setBanner(kind, tag, text) {
@@ -1306,6 +1321,7 @@ window.addEventListener('message', (event) => {
         case 'battery':
             ui.battery = { enabled: data && data.enabled !== false, level: data ? data.level : 100, charging: !!(data && data.charging) };
             renderBattery();
+            renderLed();
             break;
         case 'finder':
             renderFinder(data);

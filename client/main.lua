@@ -544,6 +544,7 @@ function Radio.onNuiReady()
         bootSound = Config.Boot == nil or Config.Boot.Sound ~= false,
         talkAnim = Config.TalkAnim ~= nil and Config.TalkAnim.Enabled == true,
         tones = Config.Tones or {},
+        battery = { low = Config.Battery and Config.Battery.Low or 15, critical = Config.Battery and Config.Battery.Critical or 5 },
         finder = { beeps = not Config.SignalFinder or Config.SignalFinder.Beeps ~= false },
         layout = loadLayout(),
     })
