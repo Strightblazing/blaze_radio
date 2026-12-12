@@ -366,12 +366,14 @@ RegisterNetEvent('blaze_radio:client:emergency', function(data)
     if type(data) ~= 'table' or not data.coords then return end
     local who = data.callsign ~= '' and ('%s · %s'):format(data.callsign, data.name) or data.name
     local mine = data.id == cache.serverId
+    local down = data.kind == 'mandown'
     lib.notify({
-        title = ('EMERGENCY · CH %s'):format(data.channel),
-        description = mine and 'Your emergency went out to the channel.' or ('%s pressed their emergency button.'):format(who),
+        title = ('%s · CH %s'):format(down and 'MAN DOWN' or 'EMERGENCY', data.channel),
+        description = mine and (down and 'Your radio sent a man-down alert to the channel.' or 'Your emergency went out to the channel.')
+            or (down and ('%s is down.'):format(who) or ('%s pressed their emergency button.'):format(who)),
         type = 'error', duration = 10000,
     })
-    NUI.send('emergency', { text = who, channel = data.channel, duration = (E.Duration or 60), tone = E.Tone ~= false })
+    NUI.send('emergency', { text = who, tag = down and 'DOWN' or 'EMER', channel = data.channel, duration = (E.Duration or 60), tone = E.Tone ~= false })
     if mine then return end
     if emergencyBlips[data.id] and DoesBlipExist(emergencyBlips[data.id]) then RemoveBlip(emergencyBlips[data.id]) end
     local b = AddBlipForCoord(data.coords.x, data.coords.y, data.coords.z)
@@ -381,7 +383,7 @@ RegisterNetEvent('blaze_radio:client:emergency', function(data)
     SetBlipScale(b, bc.scale or 1.3)
     SetBlipFlashes(b, true)
     BeginTextCommandSetBlipName('STRING')
-    AddTextComponentSubstringPlayerName(('Radio emergency: %s'):format(who))
+    AddTextComponentSubstringPlayerName((down and 'Man down: %s' or 'Radio emergency: %s'):format(who))
     EndTextCommandSetBlipName(b)
     emergencyBlips[data.id] = b
     SetTimeout((E.Duration or 60) * 1000, function()
@@ -569,9 +571,24 @@ end)
 ---------------------------------------------------------------------
 -- Talking indicator (pma-voice)
 ---------------------------------------------------------------------
+local talkaroundMuted = {}
 RegisterNetEvent('pma-voice:setTalkingOnRadio', function(src, talking)
     if state.channel == 0 or not state.memberIds[src] then return end
     talking = talking == true
+    -- talkaround: out of direct range = you don't hear them (after pma-voice set its own volume)
+    if talking and Radio.talkaroundBlocks and Radio.talkaroundBlocks(src) then
+        talkaroundMuted[src] = true
+        CreateThread(function()
+            Wait(0)
+            if talkaroundMuted[src] then MumbleSetVolumeOverrideByServerId(src, 0.0) end
+        end)
+        return
+    end
+    if not talking and talkaroundMuted[src] then
+        talkaroundMuted[src] = nil
+        MumbleSetVolumeOverrideByServerId(src, -1.0)
+        return
+    end
     state.talking[src] = talking or nil
     -- no signal: you can't hear them, so the dots stay dark
     if Radio.isCutOff() then return end

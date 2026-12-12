@@ -19,7 +19,10 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Jammers: a `radio_jammer` item anyone can place. Radios within 75 m get no signal (`JAMMED`) and radios just outside it get heavy static. The battery lasts 10 minutes. The owner can pick it up, and police can disable it.
 - Battery: drains while you're on a channel (faster while you talk) and shows on the screen. Warnings and a beep at low and critical. At 0 the radio shuts off until you use a spare `radio_battery` or charge it in an emergency vehicle with the engine running. `Config.Battery.Enabled = false` turns it all off.
 - Emergency button: the orange key on top alerts everyone on your channel with your call sign, a tone, a red banner and a flashing map blip at your location.
-- Radio tones: a talk-permit beep when you key up, and a busy tone if someone else is already talking.
+- Man down: when someone on a channel goes down (Blaze Medical, qbx_medical or plain GTA death), the radio counts down 15 seconds (press E to cancel) and then sends a MAN DOWN alert to the channel, with a map blip.
+- Radio tones: a talk-permit beep when you key up, a busy tone if someone else is already talking, and an end-of-transmission chirp when someone else lets go.
+- Talkaround: with no tower signal (and no jammer), radios still reach each other directly within 400 m on the same channel, with static. The screen shows `TALKAROUND`.
+- Unit locations: on channels with `blips = true` (the LEO, fire and EMS channels by default), members see each other on the map with call signs and heading.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
 - The radio is an `ox_inventory` item. Players who drop, store or lose it are disconnected from the channel.
 
@@ -100,7 +103,10 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.AgencyTags`: the agency shown on the radio's screen (zone line), by job.
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
-- `Config.Tones`: talk-permit and busy tones, and their volume.
+- `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.
+- `Config.Talkaround`: on or off, and the direct range.
+- `Config.UnitBlips`: on or off, update rate and blip look. Turn it on per channel with `blips = true` in `Config.Channels`.
 - `Config.RadioModels`: which handheld each job carries (`px6`, `xg200`, `px8`), plus the default.
 - `Config.Boot`: the power-on screen and its chirp, each on or off.
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
@@ -108,7 +114,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 
 ## Logs
 
-Channel joins, nickname changes, mobile repeaters, jammers (placed, picked up, disabled, battery dead), placed towers,
+Channel joins, emergencies and man-down alerts, nickname changes, mobile repeaters, jammers (placed, picked up, disabled, battery dead), placed towers,
 emergencies and batteries go to the ox_lib logger (Datadog, Fivemanage, Grafana Loki through the `ox:logger` convar),
 Discord and/or the console (`Config.Logs`). Discord needs the webhook in **server.cfg**, never in config.lua:
 

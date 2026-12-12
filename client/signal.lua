@@ -10,8 +10,10 @@ local sig = {
     tower = nil,   -- short name of the tower you're linked to
     cutOff = false,
     jammed = false,
+    talkaround = false, -- no tower, radio-to-radio only (Config.Talkaround)
     sent = false,  -- NUI has had at least one update
 }
+local TA = Config.Talkaround or {}
 
 local function notify(description, type)
     if not S.Notify then return end
@@ -102,6 +104,7 @@ function Radio.pushSignal()
         tower = sig.tower,
         cutOff = sig.cutOff,
         jammed = sig.jammed,
+        talkaround = sig.talkaround,
         enabled = S.Enabled,
     })
 end
@@ -140,6 +143,19 @@ function Radio.refreshSignal()
     local jammed = jam == 'jammed'
     if jammed ~= sig.jammed then sig.jammed = jammed; sig.sent = false end
 
+    -- no tower but not jammed: talkaround (direct, short range, 1 bar)
+    local talkaround = TA.Enabled == true and S.Enabled and state.channel ~= 0 and bars == 0 and not jammed
+        and not channelIgnoresTowers(state.channel)
+    if talkaround then bars, tower = 1, 'TALKAROUND' end
+    if talkaround ~= sig.talkaround then
+        sig.talkaround = talkaround
+        sig.sent = false
+        LocalPlayer.state:set('blazeTalkaround', talkaround, true)
+        if state.channel ~= 0 then
+            notify(talkaround and ('No tower. Talkaround: only radios within %d m hear you.'):format(TA.Range or 400) or 'Tower signal back.', talkaround and 'warning' or 'success')
+        end
+    end
+
     local changed = bars ~= sig.bars or tower ~= sig.tower or not sig.sent
     if bars ~= sig.bars or LocalPlayer.state.radioSignal == nil then
         LocalPlayer.state:set('radioSignal', bars, true)
@@ -162,6 +178,17 @@ function Radio.isCutOff()
     return sig.cutOff
 end
 
+function Radio.inTalkaround() return sig.talkaround end
+
+-- Talkaround reaches only Config.Talkaround.Range: true = this talker is out of reach (you or they are on talkaround)
+function Radio.talkaroundBlocks(src)
+    if not TA.Enabled then return false end
+    if not sig.talkaround and not Player(src).state.blazeTalkaround then return false end
+    local p = GetPlayerFromServerId(src)
+    if p == -1 then return true end -- not even streamed in: far away
+    return #(GetEntityCoords(GetPlayerPed(p)) - GetEntityCoords(cache.ped)) > (TA.Range or 400)
+end
+
 -- Your bars right now (4 when coverage is off)
 function Radio.signalBars()
     if not S.Enabled then return 4 end
@@ -174,6 +201,7 @@ function Radio.staticFor(src)
     if channelIgnoresTowers(state.channel) then
         return Config.Jammers.JamDirect and jamAt(GetEntityCoords(cache.ped)) == 'fringe' and (S.Static[1] or 0) or 0
     end
+    if sig.talkaround or Player(src).state.blazeTalkaround then return S.Static[2] or 0.45 end
     local theirs = tonumber(Player(src).state.radioSignal) or 4
     local eff = math.max(1, math.min(sig.bars, theirs))
     return S.Static[eff] or 0

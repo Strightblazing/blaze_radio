@@ -188,7 +188,7 @@ function renderBattery() {
 
 let emergencyTimer = null;
 function showEmergency(data) {
-    ui.emergency = { text: data.text || 'Emergency', channel: data.channel, until: Date.now() + (Number(data.duration) || 60) * 1000 };
+    ui.emergency = { text: data.text || 'Emergency', tag: data.tag || 'EMER', channel: data.channel, until: Date.now() + (Number(data.duration) || 60) * 1000 };
     if (data.tone !== false) tone('emergency');
     clearTimeout(emergencyTimer);
     emergencyTimer = setTimeout(() => { ui.emergency = null; renderRx(); }, (Number(data.duration) || 60) * 1000 + 50);
@@ -260,7 +260,7 @@ function renderRx() {
     if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
     if (ui.flash) { setBanner('entry', ui.flash.tag, ui.flash.text); return; }
     if (ui.screen.batteryDead) { setBanner('err', '!', 'BATTERY DEAD · SWAP OR CHARGE'); return; }
-    if (ui.emergency && Date.now() < ui.emergency.until) { setBanner('emer', 'EMER', ui.emergency.text); return; }
+    if (ui.emergency && Date.now() < ui.emergency.until) { setBanner('emer', ui.emergency.tag, ui.emergency.text); return; }
     if (!ui.screen.power) { setBanner('', '', 'Type a channel or press ▲'); return; }
     if (ui.signal.cutOff) { setBanner('err', '!', ui.signal.jammed ? 'JAMMED' : 'NO SIGNAL'); return; }
     const selfId = ui.hud.selfId;
@@ -958,6 +958,8 @@ window.addEventListener('message', (event) => {
                 const busy = [...ui.talking].some((id) => id !== self);
                 if (busy && t.Busy !== false) { tone('busy'); flashBanner('BUSY', 'Channel busy'); } else if (!busy && t.TalkPermit !== false) tone('tpt');
             }
+            // end-of-transmission chirp when someone else lets go
+            if (data.id !== self && !data.talking && ui.talking.has(data.id) && (cfg.tones || {}).EndOfTransmission !== false && !ui.signal.cutOff) tone('eot');
             setTalking(data.id, !!data.talking, Number(data.static) || 0);
             break;
         }

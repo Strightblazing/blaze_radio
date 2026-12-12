@@ -317,26 +317,29 @@ end)
 -- Emergency button: alert everyone on the presser's channel
 ---------------------------------------------------------------------
 local lastEmergency = {}
-RegisterNetEvent('blaze_radio:server:emergency', function()
+RegisterNetEvent('blaze_radio:server:emergency', function(kind)
     local src = source
     local E = Config.Emergency or {}
-    if not E.Enabled then return end
+    kind = kind == 'mandown' and 'mandown' or 'button'
+    if kind == 'button' and not E.Enabled then return end
+    if kind == 'mandown' and not (Config.ManDown and Config.ManDown.Enabled) then return end
     local ch = playerChannel[src]
     if not ch or not members[ch] then return end
     local now = os.time()
-    if lastEmergency[src] and now - lastEmergency[src] < (E.Cooldown or 30) then return end
-    lastEmergency[src] = now
+    local key = kind == 'mandown' and -src or src -- man-down has its own cooldown
+    if lastEmergency[key] and now - lastEmergency[key] < (E.Cooldown or 30) then return end
+    lastEmergency[key] = now
 
     local info = buildInfo(src)
     local coords = GetEntityCoords(GetPlayerPed(src))
     local data = {
         id = src, name = info.name, callsign = info.callsign or '',
-        channel = Config.FormatChannel(ch), coords = coords,
+        channel = Config.FormatChannel(ch), coords = coords, kind = kind,
     }
     for member in pairs(members[ch]) do
         TriggerClientEvent('blaze_radio:client:emergency', member, data)
     end
-    Logs.log('emergency', src, ('Pressed the emergency button on channel %s.'):format(Logs.channel(ch)), {
+    Logs.log('emergency', src, (kind == 'mandown' and 'MAN DOWN alert (went down) on channel %s.' or 'Pressed the emergency button on channel %s.'):format(Logs.channel(ch)), {
         Callsign = data.callsign ~= '' and data.callsign or 'none',
         Coords = ('%.1f, %.1f, %.1f'):format(coords.x, coords.y, coords.z),
     })
@@ -365,5 +368,34 @@ end)
 
 AddEventHandler('playerDropped', function()
     lastEmergency[source] = nil
+    lastEmergency[-source] = nil
     lastBatteryLog[source] = nil
+end)
+
+---------------------------------------------------------------------
+-- Unit locations: members of channels with blips = true see each other on the map
+---------------------------------------------------------------------
+CreateThread(function()
+    local U = Config.UnitBlips or {}
+    if not U.Enabled then return end
+    while true do
+        Wait((U.Interval or 3) * 1000)
+        for ch, list in pairs(members) do
+            local c = Config.Channels[ch]
+            if c and c.blips then
+                local units, ids = {}, {}
+                for src, m in pairs(list) do
+                    local ped = GetPlayerPed(src)
+                    if ped ~= 0 then
+                        local p = GetEntityCoords(ped)
+                        units[#units + 1] = { id = src, x = p.x, y = p.y, z = p.z, h = GetEntityHeading(ped), label = m.callsign ~= '' and ('%s · %s'):format(m.callsign, m.name) or m.name }
+                        ids[#ids + 1] = src
+                    end
+                end
+                if #units > 1 then
+                    for i = 1, #ids do TriggerClientEvent('blaze_radio:client:unitBlips', ids[i], ch, units) end
+                end
+            end
+        end
+    end
 end)

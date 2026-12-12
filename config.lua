@@ -101,10 +101,36 @@ Config.Emergency = {
     Blip = { sprite = 161, colour = 1, scale = 1.3 },
 }
 
+-- Man down: when a player on a channel goes down (dead or last stand: Blaze Medical, qbx_medical or plain GTA),
+-- the radio counts down and then sends an emergency by itself. The player can cancel during the countdown.
+Config.ManDown = {
+    Enabled = true,
+    Jobs = { 'leo', 'ems', 'firefighter' }, -- job names or Qbox types; nil = everyone
+    Delay = 15,        -- seconds of countdown before the alert goes out
+    CancelKey = 38,    -- E (GTA control id)
+}
+
+-- Talkaround: with no tower signal (not jammed), radios still reach each other directly within Range metres
+-- on the same channel, with static. Off = no signal means no radio, as before.
+Config.Talkaround = {
+    Enabled = true,
+    Range = 400,
+}
+
+-- Unit locations: members of a channel with blips = true (Config.Channels) see each other on the map
+Config.UnitBlips = {
+    Enabled = true,
+    Interval = 3,      -- seconds between updates
+    Sprite = 1,
+    Colour = 3,        -- light blue
+    Scale = 0.8,
+}
+
 -- Radio tones (played by the handheld only, at Volume)
 Config.Tones = {
     TalkPermit = true, -- short beep when you key up
     Busy = true,       -- "bonk" when you key up while someone else is talking
+    EndOfTransmission = true, -- short chirp when someone else lets go of push-to-talk
     Volume = 0.25,
 }
 
@@ -269,14 +295,15 @@ Config.Scan = {
       encrypted = shows "Encrypted" and a lock icon on the HUD
       ignoreTowers = true makes a channel work anywhere (no signal checks, no static)
       scan      = extra jobs (names or types) that may LISTEN to this channel with scan mode, but not join it
+      blips     = true shows the channel's members to each other on the map (Config.UnitBlips)
 ]]
 Config.Channels = {
-    [1]   = { label = 'LEO Dispatch',  jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, scan = { 'ems', 'ambulance', 'firefighter' } },
-    [2]   = { label = 'LEO Tac 1',     jobs = { 'police', 'bcso', 'sasp' },      encrypted = true },
-    [3]   = { label = 'Fire Ops 1',    jobs = { 'firefighter', 'ambulance' },    encrypted = true },
-    [3.5] = { label = 'Fire Ops 2',    jobs = { 'firefighter', 'ambulance' },    encrypted = true },
-    [4]   = { label = 'EMS Dispatch',  jobs = { 'ambulance', 'firefighter' },    encrypted = true, scan = { 'leo' } },
-    [5]   = { label = 'Interop',       jobs = { 'leo', 'ems' },                  encrypted = true },
+    [1]   = { label = 'LEO Dispatch',  jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, blips = true, scan = { 'ems', 'ambulance', 'firefighter' } },
+    [2]   = { label = 'LEO Tac 1',     jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, blips = true },
+    [3]   = { label = 'Fire Ops 1',    jobs = { 'firefighter', 'ambulance' },    encrypted = true, blips = true },
+    [3.5] = { label = 'Fire Ops 2',    jobs = { 'firefighter', 'ambulance' },    encrypted = true, blips = true },
+    [4]   = { label = 'EMS Dispatch',  jobs = { 'ambulance', 'firefighter' },    encrypted = true, blips = true, scan = { 'leo' } },
+    [5]   = { label = 'Interop',       jobs = { 'leo', 'ems' },                  encrypted = true, blips = true },
     [10]  = { label = 'Tow / Mech',    jobs = { 'mechanic', 'tow' } },
     [20]  = { label = 'Public Simplex' },
 }
