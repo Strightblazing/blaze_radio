@@ -1,0 +1,427 @@
+-- Blaze Radio - client
+Radio = Radio or {}
+
+local KVP_HUD = 'blaze_radio:hud'       -- 1 = on, 2 = off (0 = never set, defaults to on)
+local KVP_VOLUME = 'blaze_radio:volume' -- string '0'..'10'
+
+local state = {
+    open = false,
+    channel = 0,           -- channel we are on (server confirmed)
+    target = nil,          -- channel shown while CH +/- is being pressed
+    lastChannel = nil,
+    volume = Config.DefaultVolume,
+    hudEnabled = GetResourceKvpInt(KVP_HUD) ~= 2,
+    listVisible = true,
+    members = {},          -- array from the server { id, name, callsign }
+    memberIds = {},        -- [serverId] = true
+    profile = { name = '', callsign = '', nickname = '' },
+    talking = {},          -- [serverId] = true while they transmit
+}
+Radio.state = state -- read by client/signal.lua
+
+local commitToken = 0
+
+local function notify(description, type)
+    lib.notify({ title = 'Radio', description = description, type = type or 'inform' })
+end
+
+---------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------
+local function hasRadio()
+    local count = exports.ox_inventory:Search('count', Config.Item)
+    return (tonumber(count) or 0) > 0
+end
+
+local function canJoinLocal(ch)
+    if not Config.IsLocked(ch) then return true end
+    local pd = exports.qbx_core:GetPlayerData()
+    return pd ~= nil and Config.JobAllowed(ch, pd.job)
+end
+
+local function applyVolume()
+    exports['pma-voice']:setRadioVolume(state.volume * 10)
+end
+
+-- Asset tag on the front of the radio: agency + unit, network, serial
+local function tagData()
+    local pd = exports.qbx_core:GetPlayerData() or {}
+    local job = pd.job or {}
+    local agency = Config.AgencyTags[job.name] or (job.type and Config.AgencyTags[job.type])
+    local unit = state.profile.callsign ~= '' and state.profile.callsign or state.profile.name
+    local cid = tostring(pd.citizenid or '0000')
+    if agency then
+        return (unit ~= '' and ('%s · UNIT %s'):format(agency, unit) or agency),
+            'SAN ANDREAS PUBLIC SAFETY RADIO NETWORK',
+            ('S/N %s · P25 TRUNKED'):format(cid)
+    end
+    return 'SACOM · PERSONAL', 'SAN ANDREAS RADIO NETWORK', ('S/N %s'):format(cid)
+end
+
+local function screenData()
+    local ch = state.target or state.channel
+    local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
+    local tagUnit, tagNet, tagSn = tagData()
+    return {
+        power = ch ~= 0,
+        channel = ch ~= 0 and Config.FormatChannel(ch) or '',
+        label = ch ~= 0 and (cfg and cfg.label or '') or '',
+        encrypted = cfg ~= nil and cfg.encrypted == true,
+        callsign = state.profile.callsign ~= '' and state.profile.callsign or state.profile.name,
+        volume = state.volume,
+        pending = state.target ~= nil and state.target ~= state.channel,
+        tagUnit = tagUnit,
+        tagNet = tagNet,
+        tagSn = tagSn,
+    }
+end
+
+local function pushScreen()
+    NUI.send('screen', screenData())
+end
+
+local function pushHud()
+    local ch = state.channel
+    local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
+    NUI.send('hud', {
+        visible = state.hudEnabled and ch ~= 0,
+        listVisible = state.listVisible,
+        channel = ch ~= 0 and Config.FormatChannel(ch) or '',
+        label = ch ~= 0 and Config.ChannelLabel(ch) or '',
+        encrypted = cfg ~= nil and cfg.encrypted == true,
+        members = state.members,
+        selfId = cache.serverId,
+        maxRows = Config.MaxHudRows,
+    })
+end
+
+local function refreshProfile()
+    CreateThread(function()
+        local profile = lib.callback.await('blaze_radio:getProfile', false)
+        if profile then
+            state.profile = profile
+            pushScreen()
+        end
+    end)
+end
+
+local function syncSoon()
+    SetTimeout(600, function() TriggerServerEvent('blaze_radio:server:sync') end)
+end
+
+---------------------------------------------------------------------
+-- Channels
+---------------------------------------------------------------------
+-- Joins a channel. Returns true if the join was sent to pma-voice.
+function Radio.join(raw, fromMenu)
+    local ch = Config.NormalizeChannel(raw)
+    if not ch then
+        notify(('Pick a channel from %d to %d.'):format(Config.MinChannel, Config.MaxChannel), 'error')
+        return false
+    end
+    if not hasRadio() then
+        notify('You need a radio.', 'error')
+        return false
+    end
+    if not canJoinLocal(ch) then
+        notify(('%s is locked.'):format(Config.ChannelLabel(ch)), 'error')
+        state.target = nil
+        pushScreen()
+        return false
+    end
+
+    state.target = nil
+    if ch == state.channel then
+        pushScreen()
+        return true
+    end
+
+    exports['pma-voice']:setRadioChannel(ch)
+    state.channel = ch
+    state.lastChannel = ch
+    state.members, state.memberIds, state.talking = {}, {}, {}
+    pushScreen()
+    pushHud()
+    syncSoon()
+    Radio.refreshSignal()
+    if fromMenu then
+        notify(('Joined %s.'):format(Config.ChannelLabel(ch)), 'success')
+    end
+    return true
+end
+
+function Radio.leave(silent)
+    commitToken = commitToken + 1
+    state.target = nil
+    if state.channel ~= 0 then
+        exports['pma-voice']:setRadioChannel(0)
+        if not silent then
+            notify(('Left %s.'):format(Config.ChannelLabel(state.channel)), 'inform')
+        end
+    end
+    state.channel = 0
+    state.members, state.memberIds, state.talking = {}, {}, {}
+    NUI.send('talkReset')
+    pushScreen()
+    pushHud()
+    Radio.refreshSignal()
+end
+
+function Radio.powerOff()
+    Radio.leave(false)
+end
+
+-- CH +/- : steps through whole channels you are allowed on, then joins after a short pause
+function Radio.step(dir)
+    local cur = state.target or (state.channel ~= 0 and state.channel) or state.lastChannel
+    local nextCh
+    if not cur then
+        nextCh = dir > 0 and Config.MinChannel or Config.MaxChannel
+    else
+        nextCh = dir > 0 and math.floor(cur) + 1 or math.ceil(cur) - 1
+    end
+
+    local span = Config.MaxChannel - Config.MinChannel + 1
+    for _ = 1, span do
+        if nextCh > Config.MaxChannel then nextCh = Config.MinChannel end
+        if nextCh < Config.MinChannel then nextCh = Config.MaxChannel end
+        if canJoinLocal(nextCh) then break end
+        nextCh = nextCh + dir
+    end
+
+    state.target = math.tointeger(nextCh) or nextCh
+    pushScreen()
+
+    commitToken = commitToken + 1
+    local token = commitToken
+    SetTimeout(450, function()
+        if token ~= commitToken or not state.target then return end
+        Radio.join(state.target, false)
+    end)
+end
+
+---------------------------------------------------------------------
+-- Volume / list / nickname
+---------------------------------------------------------------------
+function Radio.changeVolume(dir)
+    local vol = math.max(0, math.min(10, state.volume + dir))
+    if vol == state.volume then return end
+    state.volume = vol
+    SetResourceKvp(KVP_VOLUME, tostring(vol))
+    applyVolume()
+    pushScreen()
+end
+
+function Radio.toggleList()
+    state.listVisible = not state.listVisible
+    pushHud()
+end
+
+function Radio.setNickname(raw)
+    CreateThread(function()
+        local ok, result = lib.callback.await('blaze_radio:setNickname', false, raw or '')
+        if not ok then
+            notify(result or 'Could not save nickname.', 'error')
+            return
+        end
+        if result == '' then
+            notify('Nickname cleared. Your character name will show.', 'success')
+        else
+            notify(('Nickname set to "%s".'):format(result), 'success')
+        end
+        refreshProfile()
+    end)
+end
+
+function Radio.emergency()
+    notify('Emergency button coming in a later version', 'inform')
+end
+
+---------------------------------------------------------------------
+-- Handheld open / close
+---------------------------------------------------------------------
+function Radio.open()
+    if state.open then return end
+    if not hasRadio() then
+        notify('You need a radio.', 'error')
+        return
+    end
+    if not LocalPlayer.state.isLoggedIn then return end
+    state.open = true
+    NUI.focus(true)
+    NUI.send('open', screenData())
+    refreshProfile()
+end
+
+function Radio.close()
+    if not state.open then return end
+    state.open = false
+    NUI.focus(false)
+    NUI.send('close')
+end
+
+function Radio.toggle()
+    if state.open then Radio.close() else Radio.open() end
+end
+
+function Radio.onNuiReady()
+    NUI.send('config', {
+        openKey = Config.OpenKey,
+        clickVolume = Config.ClickVolume,
+        maxNickname = Config.NicknameMaxLength,
+        minChannel = Config.MinChannel,
+        maxChannel = Config.MaxChannel,
+        staticVolume = Config.Signal.StaticVolume,
+        scale = Config.RadioScale,
+    })
+    pushScreen()
+    pushHud()
+    if Radio.pushSignal then Radio.pushSignal() end
+end
+
+-- ox_inventory: client = { export = 'blaze_radio.useRadio' }
+exports('useRadio', function()
+    exports.ox_inventory:closeInventory()
+    Radio.toggle()
+end)
+
+lib.addKeybind({
+    name = 'blaze_radio_open',
+    description = 'Open handheld radio',
+    defaultKey = Config.OpenKey,
+    onPressed = function()
+        if IsPauseMenuActive() then return end
+        if state.open then
+            Radio.close()
+        elseif hasRadio() then
+            Radio.open()
+        end
+    end,
+})
+
+RegisterCommand('radiohud', function()
+    state.hudEnabled = not state.hudEnabled
+    SetResourceKvpInt(KVP_HUD, state.hudEnabled and 1 or 2)
+    notify(state.hudEnabled and 'Radio HUD shown.' or 'Radio HUD hidden.', 'inform')
+    pushHud()
+end, false)
+
+---------------------------------------------------------------------
+-- Server member list
+---------------------------------------------------------------------
+RegisterNetEvent('blaze_radio:client:members', function(ch, list)
+    ch = tonumber(ch) or 0
+    if ch == 0 then
+        if state.channel ~= 0 then
+            state.channel = 0
+            NUI.send('talkReset')
+        end
+        state.members, state.memberIds, state.talking = {}, {}, {}
+    else
+        if ch ~= state.channel then state.talking = {} end
+        state.channel = ch
+        state.lastChannel = ch
+        state.members = list or {}
+        state.memberIds = {}
+        for i = 1, #state.members do
+            local m = state.members[i]
+            state.memberIds[m.id] = true
+            if m.id == cache.serverId then
+                state.profile.name = m.name
+                state.profile.callsign = m.callsign
+            end
+        end
+        for id in pairs(state.talking) do
+            if not state.memberIds[id] then state.talking[id] = nil end
+        end
+    end
+    pushScreen()
+    pushHud()
+    Radio.refreshSignal()
+end)
+
+-- pma-voice rejected the join (server-side channel check)
+RegisterNetEvent('pma-voice:radioChangeRejected', function()
+    if state.channel ~= 0 then
+        notify(('%s is locked.'):format(Config.ChannelLabel(state.channel)), 'error')
+    end
+    state.channel = 0
+    state.members, state.memberIds, state.talking = {}, {}, {}
+    pushScreen()
+    pushHud()
+    Radio.refreshSignal()
+end)
+
+---------------------------------------------------------------------
+-- Talking indicator (pma-voice)
+---------------------------------------------------------------------
+RegisterNetEvent('pma-voice:setTalkingOnRadio', function(src, talking)
+    if state.channel == 0 or not state.memberIds[src] then return end
+    talking = talking == true
+    state.talking[src] = talking or nil
+    -- no signal: you can't hear them, so the dots stay dark
+    if Radio.isCutOff() then return end
+    NUI.send('talking', { id = src, talking = talking, static = talking and Radio.staticFor(src) or 0 })
+end)
+
+AddEventHandler('pma-voice:radioActive', function(talking)
+    if state.channel == 0 then return end
+    NUI.send('talking', { id = cache.serverId, talking = talking == true, static = 0 })
+end)
+
+---------------------------------------------------------------------
+-- Lost the radio item: check on inventory updates (no loop)
+---------------------------------------------------------------------
+local checkQueued = false
+
+local function lostRadio()
+    if state.channel == 0 and not state.open then return end
+    Radio.close()
+    Radio.leave(true)
+    notify('You no longer have a radio.', 'error')
+end
+
+local function queueItemCheck()
+    if checkQueued then return end
+    checkQueued = true
+    SetTimeout(300, function()
+        checkQueued = false
+        if not hasRadio() then lostRadio() end
+    end)
+end
+
+AddEventHandler('ox_inventory:updateInventory', queueItemCheck)
+
+AddEventHandler('ox_inventory:itemCount', function(itemName, count)
+    if itemName == Config.Item and (count or 0) <= 0 then queueItemCheck() end
+end)
+
+---------------------------------------------------------------------
+-- Lifecycle
+---------------------------------------------------------------------
+local function resetAll()
+    Radio.close()
+    Radio.leave(true)
+    state.lastChannel = nil
+    state.profile = { name = '', callsign = '', nickname = '' }
+end
+
+RegisterNetEvent('QBCore:Client:OnPlayerUnload', resetAll)
+RegisterNetEvent('qbx_core:client:playerLoggedOut', resetAll)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    if state.open then NUI.focus(false) end
+    if state.channel ~= 0 then exports['pma-voice']:setRadioChannel(0) end
+end)
+
+CreateThread(function()
+    local saved = tonumber(GetResourceKvpString(KVP_VOLUME) or '')
+    if saved then state.volume = math.max(0, math.min(10, math.floor(saved))) end
+    -- wait until pma-voice is up before touching volume
+    while GetResourceState('pma-voice') ~= 'started' do Wait(500) end
+    Wait(1000)
+    applyVolume()
+    -- in case the page loaded before our NUI callbacks were registered
+    Radio.onNuiReady()
+end)

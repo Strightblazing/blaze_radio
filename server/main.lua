@@ -1,0 +1,306 @@
+-- Blaze Radio - server
+-- The member list here is the source of truth: channel -> { [source] = { name, callsign } }
+
+local members = {}        -- [channel] = { [src] = { name = string, callsign = string } }
+local playerChannel = {}  -- [src] = channel
+local nicknames = {}      -- [citizenid] = string | false (cache)
+local lastNickChange = {} -- [src] = os.time()
+local busy, dirty = {}, {}
+
+local function notify(src, description, type)
+    TriggerClientEvent('ox_lib:notify', src, {
+        title = 'Radio',
+        description = description,
+        type = type or 'inform',
+    })
+end
+
+---------------------------------------------------------------------
+-- Database
+---------------------------------------------------------------------
+MySQL.ready(function()
+    MySQL.query.await([[
+        CREATE TABLE IF NOT EXISTS `blaze_radio_profiles` (
+            `citizenid` VARCHAR(50) NOT NULL,
+            `nickname` VARCHAR(32) NULL DEFAULT NULL,
+            `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`citizenid`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]])
+end)
+
+local function getNickname(citizenid)
+    if not citizenid then return nil end
+    local cached = nicknames[citizenid]
+    if cached == nil then
+        local row = MySQL.scalar.await('SELECT nickname FROM blaze_radio_profiles WHERE citizenid = ?', { citizenid })
+        cached = (type(row) == 'string' and row ~= '') and row or false
+        nicknames[citizenid] = cached
+    end
+    return cached or nil
+end
+
+---------------------------------------------------------------------
+-- Player info
+---------------------------------------------------------------------
+local function getCallsign(player)
+    local cs = player.PlayerData.metadata and player.PlayerData.metadata.callsign
+    if type(cs) ~= 'string' then return '' end
+    cs = cs:match('^%s*(.-)%s*$')
+    if cs == '' or cs:upper() == 'NO CALLSIGN' then return '' end
+    return cs
+end
+
+local function getCharName(player)
+    local ci = player.PlayerData.charinfo or {}
+    local name = ('%s %s'):format(ci.firstname or '', ci.lastname or ''):match('^%s*(.-)%s*$')
+    return name ~= '' and name or GetPlayerName(player.PlayerData.source) or 'Unknown'
+end
+
+-- May yield (database read on first use)
+local function buildInfo(src)
+    local player = exports.qbx_core:GetPlayer(src)
+    if not player then
+        return { name = GetPlayerName(src) or ('ID ' .. src), callsign = '', nickname = nil }
+    end
+    local nick = getNickname(player.PlayerData.citizenid)
+    return {
+        name = nick or getCharName(player),
+        callsign = getCallsign(player),
+        nickname = nick,
+    }
+end
+
+---------------------------------------------------------------------
+-- Member list
+---------------------------------------------------------------------
+local function buildList(ch)
+    local list = {}
+    for src, info in pairs(members[ch] or {}) do
+        list[#list + 1] = { id = src, name = info.name, callsign = info.callsign }
+    end
+    table.sort(list, function(a, b)
+        if a.callsign ~= b.callsign then
+            if a.callsign == '' then return false end
+            if b.callsign == '' then return true end
+            return a.callsign < b.callsign
+        end
+        return a.name < b.name
+    end)
+    return list
+end
+
+-- Sends a channel's list only to the players in it
+local function sendChannel(ch)
+    local chMembers = members[ch]
+    if not chMembers then return end
+    local list = buildList(ch)
+    for src in pairs(chMembers) do
+        TriggerClientEvent('blaze_radio:client:members', src, ch, list)
+    end
+end
+
+local function removeMember(src)
+    local old = playerChannel[src]
+    if not old then return end
+    playerChannel[src] = nil
+    if members[old] then
+        members[old][src] = nil
+        if next(members[old]) then
+            sendChannel(old)
+        else
+            members[old] = nil
+        end
+    end
+end
+
+-- Syncs our table with the channel pma-voice says the player is on
+local function applyState(src)
+    if not GetPlayerName(src) then
+        removeMember(src)
+        return
+    end
+
+    local ch = tonumber(Player(src).state.radioChannel) or 0
+    if ch == 0 then
+        if playerChannel[src] then removeMember(src) end
+        TriggerClientEvent('blaze_radio:client:members', src, 0, {})
+        return
+    end
+
+    local info = buildInfo(src) -- may yield
+    ch = tonumber(Player(src).state.radioChannel) or 0
+    if ch == 0 or not GetPlayerName(src) then
+        removeMember(src)
+        if GetPlayerName(src) then TriggerClientEvent('blaze_radio:client:members', src, 0, {}) end
+        return
+    end
+
+    local old = playerChannel[src]
+    if old ~= ch then
+        removeMember(src)
+        playerChannel[src] = ch
+        members[ch] = members[ch] or {}
+        members[ch][src] = { name = info.name, callsign = info.callsign }
+        sendChannel(ch)
+        return
+    end
+
+    local cur = members[ch] and members[ch][src]
+    if not cur or cur.name ~= info.name or cur.callsign ~= info.callsign then
+        members[ch] = members[ch] or {}
+        members[ch][src] = { name = info.name, callsign = info.callsign }
+        sendChannel(ch)
+    else
+        -- nothing changed, but make sure the asking player has the list
+        TriggerClientEvent('blaze_radio:client:members', src, ch, buildList(ch))
+    end
+end
+
+local function reconcile(src)
+    src = tonumber(src)
+    if not src or src <= 0 then return end
+    if busy[src] then
+        dirty[src] = true
+        return
+    end
+    busy[src] = true
+    CreateThread(function()
+        repeat
+            dirty[src] = nil
+            local ok, err = pcall(applyState, src)
+            if not ok then print(('^1[blaze_radio] sync error for %s: %s^0'):format(src, err)) end
+        until not dirty[src]
+        busy[src] = nil
+    end)
+end
+
+-- pma-voice sets Player(src).state.radioChannel whenever a join/leave goes through (or is rejected)
+AddStateBagChangeHandler('radioChannel', nil, function(bagName)
+    local src = GetPlayerFromStateBagName(bagName)
+    if not src or src == 0 then return end
+    SetTimeout(0, function() reconcile(src) end)
+end)
+
+-- Client asks after it changes channel (backup for the state bag handler)
+RegisterNetEvent('blaze_radio:server:sync', function()
+    reconcile(source)
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    removeMember(src)
+    lastNickChange[src] = nil
+    busy[src], dirty[src] = nil, nil
+end)
+
+---------------------------------------------------------------------
+-- Locked channels (the real lock)
+---------------------------------------------------------------------
+local function canUseChannel(src, ch)
+    if not Config.IsLocked(ch) then return true end
+    local player = exports.qbx_core:GetPlayer(src)
+    if not player then return false end
+    return Config.JobAllowed(ch, player.PlayerData.job)
+end
+
+local function registerChecks()
+    local count = 0
+    for ch in pairs(Config.Channels) do
+        if Config.IsLocked(ch) then
+            local channel = ch
+            exports['pma-voice']:addChannelCheck(channel, function(source)
+                return canUseChannel(source, channel)
+            end)
+            count = count + 1
+        end
+    end
+    print(('[blaze_radio] %d locked channel(s) registered with pma-voice'):format(count))
+end
+
+CreateThread(registerChecks)
+
+AddEventHandler('onResourceStart', function(res)
+    if res == 'pma-voice' then
+        SetTimeout(500, registerChecks)
+    end
+end)
+
+-- Kick players off locked channels they no longer qualify for (went off duty, lost the job)
+local function recheckAccess(src)
+    local ch = playerChannel[src] or tonumber(Player(src).state.radioChannel)
+    if not ch or ch == 0 or not Config.IsLocked(ch) then return end
+    if not canUseChannel(src, ch) then
+        exports['pma-voice']:setPlayerRadio(src, 0)
+        notify(src, ('You were removed from %s.'):format(Config.ChannelLabel(ch)), 'error')
+    end
+end
+
+AddEventHandler('QBCore:Server:SetDuty', function(src)
+    SetTimeout(0, function() recheckAccess(src) end)
+end)
+
+AddEventHandler('QBCore:Server:OnJobUpdate', function(src)
+    SetTimeout(0, function() recheckAccess(src) end)
+end)
+
+AddEventHandler('qbx_core:server:onSetMetaData', function(key, _, _, src)
+    if key == 'callsign' and src and playerChannel[src] then
+        reconcile(src)
+    end
+end)
+
+---------------------------------------------------------------------
+-- Nicknames
+---------------------------------------------------------------------
+local function cleanNickname(raw)
+    if type(raw) ~= 'string' then return nil, 'Invalid nickname.' end
+    local s = raw:gsub('%c', ''):gsub("[^%w %-_%.'#/]", ''):gsub('%s+', ' ')
+    s = s:match('^%s*(.-)%s*$')
+    if #s > Config.NicknameMaxLength then
+        s = s:sub(1, Config.NicknameMaxLength):match('^(.-)%s*$')
+    end
+    if s == '' then return '' end
+
+    local squashed = s:lower():gsub('[^%w]', '')
+    for i = 1, #Config.BlockedWords do
+        if squashed:find(Config.BlockedWords[i]:lower(), 1, true) then
+            return nil, 'That nickname is not allowed.'
+        end
+    end
+    return s
+end
+
+lib.callback.register('blaze_radio:setNickname', function(src, raw)
+    local player = exports.qbx_core:GetPlayer(src)
+    if not player then return false, 'Character not loaded.' end
+
+    local now = os.time()
+    if lastNickChange[src] and now - lastNickChange[src] < Config.NicknameCooldown then
+        return false, 'Wait a moment before changing your nickname again.'
+    end
+
+    local nick, err = cleanNickname(raw)
+    if not nick then return false, err end
+
+    local cid = player.PlayerData.citizenid
+    lastNickChange[src] = now
+    MySQL.prepare.await([[
+        INSERT INTO blaze_radio_profiles (citizenid, nickname) VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE nickname = VALUES(nickname)
+    ]], { cid, nick ~= '' and nick or nil })
+    nicknames[cid] = nick ~= '' and nick or false
+
+    if playerChannel[src] then reconcile(src) end
+    return true, nick
+end)
+
+lib.callback.register('blaze_radio:getProfile', function(src)
+    local info = buildInfo(src)
+    return { name = info.name, callsign = info.callsign, nickname = info.nickname or '' }
+end)
+
+-- Logging out to character select takes the player off the member list
+AddEventHandler('qbx_core:server:playerLoggedOut', function(src)
+    removeMember(src)
+end)

@@ -1,0 +1,35 @@
+-- Blaze Radio - NUI bridge
+NUI = {}
+Radio = Radio or {}
+
+function NUI.send(action, data)
+    SendNUIMessage({ action = action, data = data })
+end
+
+function NUI.focus(state)
+    SetNuiFocus(state, state)
+    SetNuiFocusKeepInput(false)
+end
+
+local function cb(name, handler)
+    RegisterNUICallback(name, function(data, respond)
+        local ok, result = pcall(handler, data or {})
+        if not ok then
+            print(('^1[blaze_radio] NUI %s failed: %s^0'):format(name, result))
+            result = nil
+        end
+        respond(result or 'ok')
+    end)
+end
+
+cb('ready', function() Radio.onNuiReady() end)
+cb('close', function() Radio.close() end)
+cb('chUp', function() Radio.step(1) end)
+cb('chDown', function() Radio.step(-1) end)
+cb('volUp', function() Radio.changeVolume(1) end)
+cb('volDown', function() Radio.changeVolume(-1) end)
+cb('toggleList', function() Radio.toggleList() end)
+cb('setChannel', function(data) Radio.join(data.channel, true) end)
+cb('setNickname', function(data) Radio.setNickname(data.nickname) end)
+cb('powerOff', function() Radio.powerOff() end)
+cb('emergency', function() Radio.emergency() end)
