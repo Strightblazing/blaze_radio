@@ -149,6 +149,14 @@ Config.SignalFinder = {
     Timeout = 120,           -- seconds before it turns itself off
     Pazeee = true,           -- use Pazeee's "bad signal" style (radio held up) when it's running
     PazeeeStyle = 'pradioi',
+    -- Coverage circles on the map while the finder is on (every tower, repeater and placed tower; jammers stay hidden)
+    MapCircles = {
+        Enabled = true,
+        Colour = 3,          -- light blue: towers in range of nothing special
+        LinkedColour = 2,    -- green: the tower you're linked to
+        Alpha = 70,          -- circle fill (0-255)
+        Sprite = 1, Scale = 0.6, -- small marker at each tower, named on the map
+    },
     -- GTA fallback: arm out, holding the radio up in front
     Fallback = {
         dict = 'amb@world_human_tourist_mobile@male@base', anim = 'base',

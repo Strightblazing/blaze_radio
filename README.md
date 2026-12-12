@@ -8,7 +8,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Three handhelds that share one screen and one set of controls: PX-6 (black, full keypad), XG-200 (yellow, antenna on the right) and PX-8 XE (lime, glove knobs). `Config.RadioModels` picks one per job.
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
-- Signal finder (`/radiosignal` or MENU > Signal finder): works like a metal detector. The radio beeps faster and higher the stronger the signal, a meter at the top of the screen shows strength, your best reading and which way the tower is, and your character holds the radio out and sweeps it side to side.
+- Signal finder (`/radiosignal` or MENU > Signal finder): works like a metal detector. The radio beeps faster and higher the stronger the signal, a meter at the top of the screen shows strength, your best reading and which way the tower is, the map shows every tower's coverage as a circle (yours in green), and your character holds the radio out and sweeps it side to side.
 - Holding the radio: while the handheld is open, your character holds the radio prop and looks at it, so others can see you using it. It pauses while you talk.
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.

@@ -66,6 +66,56 @@ local function startAnim()
     end
 end
 
+---------------------------------------------------------------------
+-- Coverage circles on the map (F.MapCircles) while the finder is on
+---------------------------------------------------------------------
+local MC = F.MapCircles or {}
+local circles = { list = nil, linked = nil, blips = {} } -- blips[i] = { radius, marker, tower }
+
+local function clearCircles()
+    for _, b in ipairs(circles.blips) do
+        if DoesBlipExist(b.radius) then RemoveBlip(b.radius) end
+        if DoesBlipExist(b.marker) then RemoveBlip(b.marker) end
+    end
+    circles.blips, circles.list, circles.linked = {}, nil, nil
+end
+
+local function colourCircles(linked)
+    for _, b in ipairs(circles.blips) do
+        local c = (linked and b.tower == linked) and (MC.LinkedColour or 2) or (MC.Colour or 3)
+        SetBlipColour(b.radius, c)
+        SetBlipColour(b.marker, c)
+    end
+    circles.linked = linked
+end
+
+-- (re)draw when the tower list changes (a repeater went up, an admin placed a tower), recolour on a new link
+local function updateCircles(linked)
+    if not MC.Enabled then return end
+    local list = Radio.allTowers()
+    if list ~= circles.list then
+        clearCircles()
+        circles.list = list
+        for i = 1, #list do
+            local t = list[i]
+            local r = AddBlipForRadius(t.coords.x, t.coords.y, t.coords.z, t.range + 0.0)
+            SetBlipAlpha(r, MC.Alpha or 70)
+            SetBlipAsShortRange(r, false)
+            local m = AddBlipForCoord(t.coords.x, t.coords.y, t.coords.z)
+            SetBlipSprite(m, MC.Sprite or 1)
+            SetBlipScale(m, MC.Scale or 0.6)
+            SetBlipAsShortRange(m, false)
+            BeginTextCommandSetBlipName('STRING')
+            AddTextComponentSubstringPlayerName(('Radio: %s'):format(t.label or t.short or 'Tower'))
+            EndTextCommandSetBlipName(m)
+            circles.blips[#circles.blips + 1] = { radius = r, marker = m, tower = t }
+        end
+        colourCircles(linked)
+    elseif linked ~= circles.linked then
+        colourCircles(linked)
+    end
+end
+
 local COMPASS = { 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW' }
 
 -- bearing (degrees clockwise from north) from a to b
@@ -77,6 +127,7 @@ local function stop(quiet)
     if not active then return end
     active = false
     stopAnim()
+    clearCircles()
     NUI.send('finder', { on = false })
     if not quiet then notify('Signal finder off.') end
 end
@@ -97,6 +148,7 @@ local function start()
             local strength, tower, nearest, dist, jam = Radio.measureSignal()
             local pos = GetEntityCoords(cache.ped)
             local target = tower or nearest
+            updateCircles(jam ~= 'jammed' and tower or nil)
             local data = {
                 on = true,
                 strength = strength,

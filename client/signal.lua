@@ -241,6 +241,7 @@ end)
 
 -- for the signal finder (client/finder.lua)
 Radio.measureSignal = function() return measure() end
+Radio.allTowers = function() return allTowers() end
 Radio.barsFor = function(strength) return barsFor(strength) end
 
 -- Text report of your signal (/radiosignal when the signal finder is off)
