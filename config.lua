@@ -136,6 +136,15 @@ Config.Tones = {
 
 -- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).
 -- Uses Pazeee_NewRadioEmotes when that resource is started; otherwise the GTA handheld radio prop.
+-- Holding the radio: while the handheld is open, your character holds the GTA radio prop and looks at it,
+-- so other players can see you're using or setting up your radio. It pauses while you talk.
+Config.HoldAnim = {
+    Enabled = true,
+    dict = 'cellphone@', anim = 'cellphone_text_read_base', -- hold in front and look down at it
+    prop = 'prop_cs_hand_radio', bone = 28422,               -- right hand
+    pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0),   -- nudge the prop in the hand if needed
+}
+
 Config.TalkAnim = {
     Enabled = true,
     Pazeee = true,           -- use Pazeee_NewRadioEmotes if it is running

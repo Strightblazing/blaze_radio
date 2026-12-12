@@ -23,6 +23,7 @@ client_scripts {
     'client/towers.lua',
     'client/scan.lua',
     'client/anim.lua',
+    'client/hold.lua',
     'client/mandown.lua',
     'client/blips.lua',
 }

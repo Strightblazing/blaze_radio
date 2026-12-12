@@ -8,6 +8,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Three handhelds that share one screen and one set of controls: PX-6 (black, full keypad), XG-200 (yellow, antenna on the right) and PX-8 XE (lime, glove knobs). `Config.RadioModels` picks one per job.
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
+- Holding the radio: while the handheld is open, your character holds the radio prop and looks at it, so others can see you using it. It pauses while you talk.
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
@@ -104,6 +105,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
 - `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.HoldAnim`: on or off, and the animation and prop shown while the radio is open.
 - `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.
 - `Config.Talkaround`: on or off, and the direct range.
 - `Config.UnitBlips`: on or off, update rate and blip look. Turn it on per channel with `blips = true` in `Config.Channels`.

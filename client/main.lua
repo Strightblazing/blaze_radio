@@ -407,6 +407,7 @@ function Radio.open()
     state.open = true
     NUI.focus(true)
     NUI.send('open', screenData())
+    if Radio.setHolding then Radio.setHolding(true) end
     pushPresets()
     refreshProfile()
 end
@@ -416,6 +417,7 @@ function Radio.close()
     state.open = false
     NUI.focus(false)
     NUI.send('close')
+    if Radio.setHolding then Radio.setHolding(false) end
 end
 
 ---------------------------------------------------------------------
