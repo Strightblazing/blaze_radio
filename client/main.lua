@@ -256,6 +256,56 @@ function Radio.close()
     NUI.send('close')
 end
 
+---------------------------------------------------------------------
+-- Layout mode: drag + resize the handheld and the member HUD (saved per player in KVP)
+---------------------------------------------------------------------
+local KVP_LAYOUT = 'blaze_radio:layout'
+
+local function loadLayout()
+    local raw = GetResourceKvpString(KVP_LAYOUT)
+    if not raw or raw == '' then return nil end
+    local ok, data = pcall(json.decode, raw)
+    return ok and type(data) == 'table' and data or nil
+end
+
+local function cleanBox(b)
+    if type(b) ~= 'table' then return nil end
+    local s = tonumber(b.s) or 1.0
+    local out = { s = math.min(1.5, math.max(0.5, s)) }
+    local x, y = tonumber(b.x), tonumber(b.y)
+    if x and y then
+        out.x = math.min(1.0, math.max(-0.5, x))
+        out.y = math.min(1.0, math.max(-0.5, y))
+    end
+    return out
+end
+
+function Radio.layout()
+    if not LocalPlayer.state.isLoggedIn then return end
+    state.layout = true
+    NUI.focus(true)
+    NUI.send('layout', { screen = screenData() })
+end
+
+function Radio.saveLayout(layout)
+    state.layout = false
+    if type(layout) == 'table' then
+        local data = { radio = cleanBox(layout.radio), hud = cleanBox(layout.hud) }
+        if data.radio or data.hud then
+            SetResourceKvp(KVP_LAYOUT, json.encode(data))
+        else
+            DeleteResourceKvp(KVP_LAYOUT)
+        end
+    end
+    if not state.open then NUI.focus(false) end
+    notify('Radio layout saved.', 'success')
+end
+
+RegisterCommand('radiolayout', function()
+    if state.layout then return end
+    Radio.layout()
+end, false)
+
 function Radio.toggle()
     if state.open then Radio.close() else Radio.open() end
 end
@@ -269,6 +319,7 @@ function Radio.onNuiReady()
         maxChannel = Config.MaxChannel,
         staticVolume = Config.Signal.StaticVolume,
         scale = Config.RadioScale,
+        layout = loadLayout(),
     })
     pushScreen()
     pushHud()
@@ -286,7 +337,7 @@ lib.addKeybind({
     description = 'Open handheld radio',
     defaultKey = Config.OpenKey,
     onPressed = function()
-        if IsPauseMenuActive() then return end
+        if IsPauseMenuActive() or state.layout then return end
         if state.open then
             Radio.close()
         elseif hasRadio() then
@@ -396,6 +447,11 @@ end)
 -- Lifecycle
 ---------------------------------------------------------------------
 local function resetAll()
+    if state.layout then
+        state.layout = false
+        NUI.send('layoutEnd')
+        NUI.focus(false)
+    end
     Radio.close()
     Radio.leave(true)
     state.lastChannel = nil

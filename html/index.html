@@ -85,6 +85,7 @@
                                     <div class="menu-title">MENU</div>
                                     <button class="menu-item" data-go="channel">Channel</button>
                                     <button class="menu-item" data-go="nickname">Nickname</button>
+                                    <button class="menu-item" data-action="layout">Move / resize</button>
                                     <button class="menu-item" data-action="power">Power off</button>
                                     <button class="menu-item dim" data-action="back">Back</button>
                                 </div>
@@ -150,6 +151,13 @@
             <button class="knob-hit" style="left: 237px; top: 174px; height: 82px; width: 27px" data-key="volUp" aria-label="Volume knob up"></button>
         </div>
     </div>
+
+    <div id="layout-bar" class="layout-bar hidden">
+        <div><b>Layout</b> <span>Drag to move · scroll to resize</span></div>
+        <button class="layout-btn" data-layout="reset">Reset</button>
+        <button class="layout-btn primary" data-layout="done">Done</button>
+    </div>
+    <div id="layout-size" class="layout-size hidden"></div>
 
     <script src="script.js"></script>
 </body>

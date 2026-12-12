@@ -56,10 +56,11 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | **▲ / ▼** (or the channel knob, or arrow keys) | Step through channels you're allowed on |
 | **◀ / ▶** (or the volume knob) | Radio volume, 0 to 10 (saved) |
 | **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. **✱** is the decimal point (3 ✱ 5 # = CH 3.5) |
-| **MENU** | Channel, nickname or power off. ▲ / ▼ and **OK** move through it |
+| **MENU** | Channel, nickname, move / resize, or power off. ▲ / ▼ and **OK** move through it |
 | **LIST** | Show or hide the member list on the HUD |
 | Orange top button | Emergency button (coming in a later version) |
 | `/radiohud` | Show or hide the HUD (saved) |
+| `/radiolayout` | Move and resize the radio and the member list: drag to move, scroll to resize (50 to 150%), **Reset** puts them back. Saved on your PC |
 | `/radiosignal` | Your bars, linked tower, nearest tower and coordinates |
 | `/repeater` | Raise or lower the mobile repeater (driver seat of a command vehicle) |
 | `/radiotowers` | Admin: place, list, teleport to and delete towers. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
@@ -72,7 +73,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
 - `Config.TowerPlacement`: admin ace, default range, prop draw distance and the prop list in the picker (any GTA model name also works).
 - `Config.AgencyTags`: the agency printed on the radio's battery ID plate, by job.
-- `Config.RadioScale`: the handheld's size on screen.
+- `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 
 ## License
 GPL-3.0. See [LICENSE](LICENSE).

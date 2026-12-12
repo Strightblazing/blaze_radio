@@ -26,7 +26,10 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     color: #e9edf2;
     font-size: 12px;
+    transform: scale(var(--hs, 1));
+    transform-origin: top right;
 }
+.hud.custom { right: auto; transform-origin: top left; }
 
 .hud-head { display: flex; align-items: center; gap: 9px; }
 
@@ -110,7 +113,7 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
     bottom: 10px;
     width: calc(372px * var(--s));
     height: calc(1170px * var(--s));
-    transform: translateY(calc(100% + 40px));
+    transform: translateY(110vh);
     transition: transform .34s cubic-bezier(.2, .8, .25, 1);
     filter: drop-shadow(0 18px 34px rgba(0, 0, 0, .65));
     font-family: var(--f-ui);
@@ -322,3 +325,34 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .hud-bars.b1, .hud-bars.b2 { color: #f1c25b; }
 .hud-bars.b0 { color: #e05a5a; }
 .hud-bars.b0 i { opacity: .35; }
+
+/* ---------------- Layout mode (drag + resize) ---------------- */
+.radio.custom { right: auto; bottom: auto; }
+body.layout .radio, body.layout .hud { cursor: grab; outline: 2px dashed rgba(127, 224, 176, .85); outline-offset: 6px; border-radius: 12px; }
+body.layout .radio.drag, body.layout .hud.drag { cursor: grabbing; outline-color: #fff; }
+body.layout .radio-scale, body.layout .hud > * { pointer-events: none; }
+body.layout .radio { transition: none; }
+.layout-bar {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px 12px 18px;
+    background: rgba(14, 16, 20, .92);
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    color: #e9edf2;
+    font-size: 13px;
+    z-index: 10;
+}
+.layout-bar b { color: #7fe0b0; font-weight: 600; }
+.layout-bar span { color: #9aa4b1; }
+.layout-btn { padding: 6px 14px; border-radius: 6px; background: rgba(255, 255, 255, .08); color: #e9edf2; font-weight: 600; }
+.layout-btn:hover { background: rgba(255, 255, 255, .16); }
+.layout-btn.primary { background: #1f8a55; }
+.layout-btn.primary:hover { background: #26a466; }
+.layout-size { position: absolute; padding: 2px 7px; border-radius: 4px; background: rgba(14, 16, 20, .9); color: #7fe0b0; font: 600 12px Consolas, monospace; pointer-events: none; z-index: 11; }

@@ -21,6 +21,8 @@ const ui = {
     staticLevels: new Map(), // talker id -> static 0..1
     signal: { bars: 4, tower: null, cutOff: false, enabled: true },
     entry: null, // channel being typed on the keypad
+    layoutMode: false,
+    layout: { radio: null, hud: null }, // { x, y } as fractions of the screen, s = size multiplier
 };
 
 const $ = (id) => document.getElementById(id);
@@ -130,8 +132,13 @@ function renderRx() {
 }
 
 /* ---------- HUD ---------- */
+const SAMPLE_HUD = {
+    visible: true, listVisible: true, channel: '1', label: 'Sample channel', encrypted: true, selfId: -1, maxRows: 10,
+    members: [{ id: -2, name: 'Jordan Reyes', callsign: 'M-14' }, { id: -3, name: 'Alex Kim', callsign: 'E-7' }, { id: -1, name: 'You', callsign: '' }],
+};
+
 function renderHud() {
-    const h = ui.hud;
+    const h = ui.layoutMode && !(ui.hud.visible && ui.hud.members.length) ? SAMPLE_HUD : ui.hud;
     el.hud.classList.toggle('hidden', !h.visible);
     el.listKey.classList.toggle('on', h.listVisible);
     if (!h.visible) return;
@@ -315,6 +322,7 @@ function menuAction(btn) {
     switch (btn.dataset.action) {
         case 'back': closeMenu(); break;
         case 'power': post('powerOff'); closeMenu(); break;
+        case 'layout': closeMenu(); post('layout'); break;
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
     }
@@ -407,27 +415,162 @@ document.querySelectorAll('[data-digit]').forEach((btn) => {
 });
 
 /* ---------- open / close ---------- */
+/* ---------- layout: position + size per player (saved in KVP by Lua) ---------- */
+const clampS = (v) => Math.min(1.5, Math.max(0.5, Math.round(v * 100) / 100));
+
 function applyScale() {
     const base = Number(cfg.scale) || 0.62;
-    document.documentElement.style.setProperty('--s', String(base * (window.innerHeight / 1080)));
+    const L = ui.layout;
+    document.documentElement.style.setProperty('--s', String(base * (window.innerHeight / 1080) * ((L.radio && L.radio.s) || 1)));
+    el.hud.style.setProperty('--hs', String((window.innerHeight / 1080) * ((L.hud && L.hud.s) || 1)));
+    placeBox(el.radio, L.radio);
+    placeBox(el.hud, L.hud);
+}
+
+function placeBox(node, p) {
+    const custom = !!(p && typeof p.x === 'number');
+    node.classList.toggle('custom', custom);
+    node.style.left = custom ? `${p.x * window.innerWidth}px` : '';
+    node.style.top = custom ? `${p.y * window.innerHeight}px` : '';
+    if (custom) keepOnScreen(node, p);
+}
+
+// Nudge a box back inside the screen (layout positions are top-left corners).
+// Uses layout sizes, not the on-screen rect, so the radio's slide animation doesn't matter.
+function keepOnScreen(node, p) {
+    if (node.classList.contains('hidden')) return;
+    const k = node === el.hud ? Number(el.hud.style.getPropertyValue('--hs')) || 1 : 1;
+    const w = node.offsetWidth * k, h = node.offsetHeight * k;
+    let left = p.x * window.innerWidth, top = p.y * window.innerHeight;
+    left = Math.max(0, Math.min(left, window.innerWidth - w));
+    top = Math.max(0, Math.min(top, window.innerHeight - h));
+    p.x = left / window.innerWidth;
+    p.y = top / window.innerHeight;
+    node.style.left = `${left}px`;
+    node.style.top = `${top}px`;
 }
 window.addEventListener('resize', applyScale);
+
+const layoutBar = $('layout-bar');
+const layoutSize = $('layout-size');
+let drag = null;
+
+function enterLayout(screen) {
+    if (screen) ui.screen = screen;
+    ui.layoutMode = true;
+    closeMenu();
+    cancelEntry();
+    document.body.classList.add('layout');
+    layoutBar.classList.remove('hidden');
+    renderScreen();
+    el.radio.classList.add('open');
+    renderHud();
+    el.hud.classList.remove('hidden');
+    applyScale();
+}
+
+function exitLayout() {
+    if (!ui.layoutMode) return;
+    ui.layoutMode = false;
+    drag = null;
+    document.body.classList.remove('layout');
+    layoutBar.classList.add('hidden');
+    layoutSize.classList.add('hidden');
+    el.radio.classList.remove('drag');
+    el.hud.classList.remove('drag');
+    if (!ui.open) el.radio.classList.remove('open');
+    renderHud();
+    applyScale();
+    post('layoutSave', { layout: ui.layout });
+}
+
+function boxFor(node) {
+    const key = node === el.radio ? 'radio' : 'hud';
+    if (!ui.layout[key] || typeof ui.layout[key].x !== 'number') {
+        // first move: turn the docked spot (right/bottom anchored) into a top-left position
+        const k = node === el.hud ? Number(el.hud.style.getPropertyValue('--hs')) || 1 : 1;
+        const s = (ui.layout[key] && ui.layout[key].s) || 1;
+        const left = node === el.hud ? node.offsetLeft + node.offsetWidth * (1 - k) : node.offsetLeft;
+        ui.layout[key] = { x: left / window.innerWidth, y: node.offsetTop / window.innerHeight, s };
+        placeBox(node, ui.layout[key]);
+    }
+    return ui.layout[key];
+}
+
+function showSize(node, s) {
+    const r = node.getBoundingClientRect();
+    layoutSize.textContent = `${Math.round(s * 100)}%`;
+    layoutSize.style.left = `${r.left}px`;
+    layoutSize.style.top = `${Math.max(0, r.top - 26)}px`;
+    layoutSize.classList.remove('hidden');
+}
+
+[el.radio, el.hud].forEach((node) => {
+    node.addEventListener('mousedown', (e) => {
+        if (!ui.layoutMode || e.button !== 0) return;
+        e.preventDefault();
+        const p = boxFor(node);
+        drag = { node, p, mx: e.clientX, my: e.clientY, x: p.x, y: p.y };
+        node.classList.add('drag');
+    });
+    node.addEventListener('wheel', (e) => {
+        if (!ui.layoutMode) return;
+        e.preventDefault();
+        const p = boxFor(node);
+        p.s = clampS((p.s || 1) + (e.deltaY < 0 ? 0.05 : -0.05));
+        applyScale();
+        showSize(node, p.s);
+    }, { passive: false });
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    drag.p.x = drag.x + (e.clientX - drag.mx) / window.innerWidth;
+    drag.p.y = drag.y + (e.clientY - drag.my) / window.innerHeight;
+    placeBox(drag.node, drag.p);
+    showSize(drag.node, drag.p.s || 1);
+});
+
+window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    drag.node.classList.remove('drag');
+    drag = null;
+});
+
+layoutBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-layout]');
+    if (!btn) return;
+    click();
+    if (btn.dataset.layout === 'reset') {
+        ui.layout = { radio: null, hud: null };
+        layoutSize.classList.add('hidden');
+        applyScale();
+    } else {
+        exitLayout();
+    }
+});
 
 function openRadio(screen) {
     if (screen) ui.screen = screen;
     ui.open = true;
     renderScreen();
     el.radio.classList.add('open');
+    applyScale();
 }
 
 function closeRadio() {
     ui.open = false;
+    if (ui.layoutMode) return;
     closeMenu();
     cancelEntry();
     el.radio.classList.remove('open');
 }
 
 window.addEventListener('keydown', (e) => {
+    if (ui.layoutMode) {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === cfg.openKey) { e.preventDefault(); exitLayout(); }
+        return;
+    }
     if (!ui.open) return;
     const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
     if (e.key === 'Escape') {
@@ -457,7 +600,16 @@ window.addEventListener('message', (event) => {
             Object.assign(cfg, data || {});
             el.inNick.maxLength = cfg.maxNickname;
             el.inChannel.placeholder = `${cfg.minChannel}-${cfg.maxChannel}`;
+            if (cfg.layout && typeof cfg.layout === 'object') {
+                ui.layout = { radio: cfg.layout.radio || null, hud: cfg.layout.hud || null };
+            }
             applyScale();
+            break;
+        case 'layout':
+            enterLayout(data && data.screen);
+            break;
+        case 'layoutEnd':
+            if (ui.layoutMode) { ui.layoutMode = false; document.body.classList.remove('layout'); layoutBar.classList.add('hidden'); layoutSize.classList.add('hidden'); if (!ui.open) el.radio.classList.remove('open'); renderHud(); applyScale(); }
             break;
         case 'open':
             openRadio(data);
@@ -485,6 +637,7 @@ window.addEventListener('message', (event) => {
             }
             for (const id of [...ui.staticLevels.keys()]) if (!ui.talking.has(id)) ui.staticLevels.delete(id);
             renderHud();
+            placeBox(el.hud, ui.layout.hud);
             renderRx();
             updateStatic();
             break;
