@@ -43,36 +43,32 @@ local function applyVolume()
     exports['pma-voice']:setRadioVolume(state.volume * 10)
 end
 
--- Asset tag on the front of the radio: agency + unit, network, serial
-local function tagData()
+-- Agency for the ID plate on the battery and the zone line on the screen
+local function agencyTag()
     local pd = exports.qbx_core:GetPlayerData() or {}
     local job = pd.job or {}
-    local agency = Config.AgencyTags[job.name] or (job.type and Config.AgencyTags[job.type])
-    local unit = state.profile.callsign ~= '' and state.profile.callsign or state.profile.name
-    local cid = tostring(pd.citizenid or '0000')
-    if agency then
-        return (unit ~= '' and ('%s · UNIT %s'):format(agency, unit) or agency),
-            'SAN ANDREAS PUBLIC SAFETY RADIO NETWORK',
-            ('S/N %s · P25 TRUNKED'):format(cid)
-    end
-    return 'SACOM · PERSONAL', 'SAN ANDREAS RADIO NETWORK', ('S/N %s'):format(cid)
+    return Config.AgencyTags[job.name] or (job.type and Config.AgencyTags[job.type]) or nil
 end
 
 local function screenData()
     local ch = state.target or state.channel
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
-    local tagUnit, tagNet, tagSn = tagData()
+    local agency = agencyTag()
+    local cs = state.profile.callsign
+    if cs == 'NO CALLSIGN' then cs = '' end
+    local name = state.profile.nickname ~= '' and state.profile.nickname or state.profile.name
     return {
         power = ch ~= 0,
         channel = ch ~= 0 and Config.FormatChannel(ch) or '',
         label = ch ~= 0 and (cfg and cfg.label or '') or '',
         encrypted = cfg ~= nil and cfg.encrypted == true,
-        callsign = state.profile.callsign ~= '' and state.profile.callsign or state.profile.name,
+        zone = cfg and cfg.jobs and agency or (cfg and cfg.jobs and 'SECURE' or 'OPEN'),
+        unit = cs,
+        name = name,
         volume = state.volume,
         pending = state.target ~= nil and state.target ~= state.channel,
-        tagUnit = tagUnit,
-        tagNet = tagNet,
-        tagSn = tagSn,
+        plateAgency = agency or 'CELLTOWA',
+        plateUnit = agency and cs or '',
     }
 end
 

@@ -1,6 +1,6 @@
 # blaze_radio
 
-A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the **SACOM PX-7**, a lore-style handheld with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
+A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the **CellTowa PX-7**, a lore-style handheld with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
 
 Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
@@ -39,11 +39,12 @@ The `blaze_radio_profiles` table is created automatically on first start.
 |---|---|
 | Use the item, or **F10** | Open or close the handheld (ESC also closes it) |
 | pma-voice radio key | Push to talk (unchanged) |
-| **CH − / CH +** | Step through channels you're allowed on |
-| **MENU** | Type a channel number, set your nickname, or power off |
+| **▲ / ▼** (or the channel knob, or arrow keys) | Step through channels you're allowed on |
+| **◀ / ▶** (or the volume knob) | Radio volume, 0 to 10 (saved) |
+| **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. **✱** is the decimal point (3 ✱ 5 # = CH 3.5) |
+| **MENU** | Channel, nickname or power off. ▲ / ▼ and **OK** move through it |
 | **LIST** | Show or hide the member list on the HUD |
-| **VOL − / VOL +** | Radio volume, 0 to 10 (saved) |
-| **EMER** | Emergency button (coming in a later version) |
+| Orange top button | Emergency button (coming in a later version) |
 | `/radiohud` | Show or hide the HUD (saved) |
 | `/radiosignal` | Your bars, linked tower, nearest tower and coordinates |
 

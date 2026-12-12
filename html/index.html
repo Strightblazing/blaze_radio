@@ -36,100 +36,118 @@
     <div id="radio" class="radio">
         <div class="radio-scale">
             <div class="antenna"></div>
-            <div class="ant-ring" style="top: 74px"></div>
-            <div class="ant-ring" style="top: 126px"></div>
-            <div class="collar"></div>
+            <div class="ant-ribs"></div>
+            <div class="ant-nut"></div>
             <div class="knob knob-ch"></div>
-            <div class="knob-mark"></div>
+            <div class="knob-ch-mark"></div>
             <div class="knob knob-vol"></div>
-            <button class="emer" data-key="emergency" aria-label="Emergency">EMER</button>
+            <div class="knob-vol-mark"></div>
+            <div class="emer-guard"></div>
+            <button class="emer" data-key="emergency" aria-label="Emergency"></button>
+            <div class="neck"></div>
+            <div id="led" class="led"></div>
             <div class="ptt"></div>
-            <div class="side-btn"></div>
+            <div class="side-btn" style="top: 604px"></div>
+            <div class="side-btn" style="top: 652px"></div>
+            <div class="acc-cover"></div>
 
             <div class="body">
-                <div class="brand-row">
-                    <span class="brand">SACOM</span>
-                    <span class="model">PX-7</span>
-                </div>
+                <svg class="grain" width="360" height="860" aria-hidden="true"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" stitchTiles="stitch"/></filter><rect width="360" height="860" filter="url(#grain)"/></svg>
 
-                <div class="grille"></div>
+                <div class="panel">
+                    <i class="scr" style="left: 12px; top: 14px"></i><i class="scr" style="right: 12px; top: 14px"></i>
+                    <i class="scr" style="left: 12px; bottom: 12px"></i><i class="scr" style="right: 12px; bottom: 12px"></i>
 
-                <div id="screen" class="screen">
-                    <div id="lcd" class="lcd">
-                        <div class="lcd-status">
-                            <span class="left">
-                                <span id="lcd-bars" class="bars b4"><i></i><i></i><i></i><i></i></span>
-                                <span id="lcd-tower">TWR --</span>
-                            </span>
-                            <svg width="22" height="11" viewBox="0 0 22 11" aria-hidden="true"><rect x="0.5" y="0.5" width="18" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="19" y="3.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="2" width="12" height="7" fill="currentColor"/></svg>
-                        </div>
-                        <div class="lcd-line">
-                            <span id="lcd-ch">CH --</span>
-                            <span id="lcd-label" class="lcd-right"></span>
-                        </div>
-                        <div class="lcd-line">
-                            <span id="lcd-cs"></span>
-                            <span class="lcd-right">
-                                <span id="lcd-enc" class="hidden"><svg viewBox="0 0 24 26" aria-hidden="true"><rect x="3" y="11" width="18" height="14" rx="2" fill="currentColor"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="3" fill="none"/></svg>ENC</span>
-                                <span id="lcd-vol">VOL 7</span>
-                            </span>
-                        </div>
-                        <div class="lcd-line" id="lcd-rx">RX: --</div>
+                    <div class="grille">
+                        <span class="badge">CELLTOWA</span>
+                        <span class="mic"><i></i><i></i><i></i></span>
                     </div>
 
-                    <div id="menu" class="menu hidden">
-                        <div class="menu-view" data-view="home">
-                            <div class="menu-title">MENU</div>
-                            <button class="menu-item" data-go="channel">&gt; CHANNEL</button>
-                            <button class="menu-item" data-go="nickname">&gt; NICKNAME</button>
-                            <button class="menu-item" data-action="power">&gt; POWER OFF</button>
-                            <button class="menu-item dim" data-action="back">&lt; BACK</button>
-                        </div>
-                        <div class="menu-view hidden" data-view="channel">
-                            <div class="menu-title">CHANNEL</div>
-                            <input id="in-channel" class="menu-input" type="text" inputmode="decimal" maxlength="7" placeholder="1-500" autocomplete="off" spellcheck="false">
-                            <div class="menu-row">
-                                <button class="menu-btn" data-action="joinChannel">JOIN</button>
-                                <button class="menu-btn dim" data-go="home">BACK</button>
+                    <div class="bezel">
+                        <div id="tft" class="tft off">
+                            <div class="tft-status">
+                                <span class="left"><span id="st-bars" class="bars b4"><i></i><i></i><i></i><i></i></span><span id="st-tower">CELLTOWA</span></span>
+                                <span class="right">
+                                    <svg id="st-key" class="hidden" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><circle cx="3.5" cy="5" r="2.6" fill="none" stroke="#7fe0b0" stroke-width="1.6"/><path d="M6 5h7M11 5v3M9 5v2" stroke="#7fe0b0" stroke-width="1.6"/></svg>
+                                    <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><rect x=".5" y=".5" width="16" height="9" rx="2" fill="none" stroke="#e8f0f8"/><rect x="17" y="3" width="2.5" height="4" fill="#e8f0f8"/><rect x="2" y="2" width="12" height="6" fill="#7fe0b0"/></svg>
+                                </span>
                             </div>
-                        </div>
-                        <div class="menu-view hidden" data-view="nickname">
-                            <div class="menu-title">NICKNAME</div>
-                            <input id="in-nick" class="menu-input" type="text" maxlength="24" placeholder="blank = char name" autocomplete="off" spellcheck="false">
-                            <div class="menu-row">
-                                <button class="menu-btn" data-action="saveNick">SAVE</button>
-                                <button class="menu-btn dim" data-go="home">BACK</button>
+                            <div class="tft-main">
+                                <div id="t-zone">CH --</div>
+                                <div id="t-label">--</div>
+                                <div class="t-unit-row"><span id="t-unit"></span><span id="t-right">VOL 7</span></div>
+                                <div id="t-banner" class="t-banner"><span id="t-banner-tag" class="tag">RX</span><span id="t-banner-text">--</span></div>
                             </div>
+                            <div class="tft-soft"><span>LIST</span><span id="t-soft-mid"></span><span>MENU</span></div>
+
+                            <div id="menu" class="menu hidden">
+                                <div class="menu-view" data-view="home">
+                                    <div class="menu-title">MENU</div>
+                                    <button class="menu-item" data-go="channel">Channel</button>
+                                    <button class="menu-item" data-go="nickname">Nickname</button>
+                                    <button class="menu-item" data-action="power">Power off</button>
+                                    <button class="menu-item dim" data-action="back">Back</button>
+                                </div>
+                                <div class="menu-view hidden" data-view="channel">
+                                    <div class="menu-title">CHANNEL</div>
+                                    <input id="in-channel" class="menu-input" type="text" inputmode="decimal" maxlength="7" placeholder="1-500" autocomplete="off" spellcheck="false">
+                                    <div class="menu-row">
+                                        <button class="menu-btn" data-action="joinChannel">JOIN</button>
+                                        <button class="menu-btn dim" data-go="home">BACK</button>
+                                    </div>
+                                </div>
+                                <div class="menu-view hidden" data-view="nickname">
+                                    <div class="menu-title">NICKNAME</div>
+                                    <input id="in-nick" class="menu-input" type="text" maxlength="24" placeholder="Blank = character name" autocomplete="off" spellcheck="false">
+                                    <div class="menu-row">
+                                        <button class="menu-btn" data-action="saveNick">SAVE</button>
+                                        <button class="menu-btn dim" data-go="home">BACK</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="glass"></div>
                         </div>
                     </div>
-                </div>
 
-                <div class="keys">
-                    <button class="key" data-key="chDown">CH −</button>
-                    <button class="key" data-key="menu">MENU</button>
-                    <button class="key" data-key="chUp">CH +</button>
-                    <button class="key" data-key="volDown">VOL −</button>
-                    <button class="key" data-key="list">LIST</button>
-                    <button class="key" data-key="volUp">VOL +</button>
-                </div>
-
-                <div class="led-row">
-                    <span><i id="led" class="led"></i>RX / TX</span>
-                    <span class="mic"><i></i><i></i><i></i></span>
-                    <span>MIC</span>
-                </div>
-
-                <div class="tag">
-                    <div class="tag-text">
-                        <div id="tag-unit">SACOM · PERSONAL</div>
-                        <div id="tag-net">SAN ANDREAS RADIO NETWORK</div>
-                        <div id="tag-sn">S/N 7731-A0419 · P25 TRUNKED</div>
+                    <div class="nav-row">
+                        <button class="kp soft" data-key="list"><b>LIST</b></button>
+                        <div class="dpad">
+                            <button class="dir up" data-key="chUp" aria-label="Channel up">▲</button>
+                            <button class="dir down" data-key="chDown" aria-label="Channel down">▼</button>
+                            <button class="dir left" data-key="volDown" aria-label="Volume down">◀</button>
+                            <button class="dir right" data-key="volUp" aria-label="Volume up">▶</button>
+                            <button class="ok" data-key="ok">OK</button>
+                        </div>
+                        <button class="kp soft" data-key="menu"><b>MENU</b></button>
                     </div>
-                    <div class="barcode"></div>
+
+                    <div class="keypad">
+                        <button class="kp" data-digit="1"><b>1</b><small>&#160;</small></button>
+                        <button class="kp" data-digit="2"><b>2</b><small>ABC</small></button>
+                        <button class="kp" data-digit="3"><b>3</b><small>DEF</small></button>
+                        <button class="kp" data-digit="4"><b>4</b><small>GHI</small></button>
+                        <button class="kp" data-digit="5"><b>5</b><small>JKL</small></button>
+                        <button class="kp" data-digit="6"><b>6</b><small>MNO</small></button>
+                        <button class="kp" data-digit="7"><b>7</b><small>PQRS</small></button>
+                        <button class="kp" data-digit="8"><b>8</b><small>TUV</small></button>
+                        <button class="kp" data-digit="9"><b>9</b><small>WXYZ</small></button>
+                        <button class="kp" data-digit="."><b>✱</b><small>.</small></button>
+                        <button class="kp" data-digit="0"><b>0</b><small>&#160;</small></button>
+                        <button class="kp" data-digit="#"><b>#</b><small>ENTER</small></button>
+                    </div>
                 </div>
 
-                <div class="foot"><span>LI-ION 3400 mAh</span><span>MADE IN LOS SANTOS</span></div>
+                <div class="seam"></div>
+                <div class="plate"><span id="plate-agency">CELLTOWA</span><span id="plate-unit"></span></div>
+                <div class="batt-print"><span>LI-ION 4200 mAh</span><span>IP68 · MIL-STD 810</span></div>
+                <div class="latch"></div>
             </div>
+
+            <!-- knob click areas: left half turns down, right half turns up -->
+            <button class="knob-hit" style="left: 136px; width: 34px" data-key="chDown" aria-label="Channel knob down"></button>
+            <button class="knob-hit" style="left: 170px; width: 34px" data-key="chUp" aria-label="Channel knob up"></button>
+            <button class="knob-hit" style="left: 210px; top: 174px; height: 82px; width: 27px" data-key="volDown" aria-label="Volume knob down"></button>
+            <button class="knob-hit" style="left: 237px; top: 174px; height: 82px; width: 27px" data-key="volUp" aria-label="Volume knob up"></button>
         </div>
     </div>
 

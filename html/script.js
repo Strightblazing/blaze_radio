@@ -20,16 +20,18 @@ const ui = {
     talkOrder: [], // most recent talker last
     staticLevels: new Map(), // talker id -> static 0..1
     signal: { bars: 4, tower: null, cutOff: false, enabled: true },
+    entry: null, // channel being typed on the keypad
 };
 
 const $ = (id) => document.getElementById(id);
 const el = {
     hud: $('hud'), hudCh: $('hud-ch'), hudLabel: $('hud-label'), hudLock: $('hud-lock'),
-    hudStatus: $('hud-status'), hudList: $('hud-list'),
-    radio: $('radio'), screen: $('screen'), lcd: $('lcd'),
-    lcdCh: $('lcd-ch'), lcdLabel: $('lcd-label'), lcdCs: $('lcd-cs'), lcdVol: $('lcd-vol'), lcdRx: $('lcd-rx'),
-    lcdEnc: $('lcd-enc'), led: $('led'), tagUnit: $('tag-unit'), tagNet: $('tag-net'), tagSn: $('tag-sn'),
-    lcdBars: $('lcd-bars'), lcdTower: $('lcd-tower'), hudBars: $('hud-bars'),
+    hudStatus: $('hud-status'), hudList: $('hud-list'), hudBars: $('hud-bars'),
+    radio: $('radio'), tft: $('tft'), led: $('led'),
+    stBars: $('st-bars'), stTower: $('st-tower'), stKey: $('st-key'),
+    zone: $('t-zone'), label: $('t-label'), unit: $('t-unit'), right: $('t-right'),
+    banner: $('t-banner'), bannerTag: $('t-banner-tag'), bannerText: $('t-banner-text'), softMid: $('t-soft-mid'),
+    plateAgency: $('plate-agency'), plateUnit: $('plate-unit'),
     menu: $('menu'), inChannel: $('in-channel'), inNick: $('in-nick'),
     listKey: document.querySelector('[data-key="list"]'),
 };
@@ -66,19 +68,20 @@ function memberById(id) {
     return ui.hud.members.find((m) => m.id === id);
 }
 
-/* ---------- LCD ---------- */
+/* ---------- color screen ---------- */
 function renderScreen() {
     const s = ui.screen;
-    el.lcd.classList.toggle('off', !s.power);
-    el.lcd.classList.toggle('pending', !!s.pending);
-    el.lcdCh.textContent = s.power ? `CH ${padChannel(s.channel)}` : 'CH --';
-    el.lcdLabel.textContent = s.power ? (s.label || '').toUpperCase() : 'OFF';
-    el.lcdCs.textContent = (s.callsign || '').toUpperCase();
-    el.lcdVol.textContent = `VOL ${s.volume}`;
-    el.lcdEnc.classList.toggle('hidden', !(s.power && s.encrypted));
-    if (s.tagUnit) el.tagUnit.textContent = s.tagUnit;
-    if (s.tagNet) el.tagNet.textContent = s.tagNet;
-    if (s.tagSn) el.tagSn.textContent = s.tagSn;
+    const on = !!s.power || ui.entry !== null;
+    el.tft.classList.toggle('off', !on);
+    el.tft.classList.toggle('pending', !!s.pending);
+    el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}` : 'NO CHANNEL';
+    el.label.textContent = s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : 'STANDBY';
+    el.unit.textContent = s.unit ? `${s.unit} · ${s.name || ''}` : (s.name || '');
+    el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
+    el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';
+    el.stKey.classList.toggle('hidden', !(s.power && s.encrypted));
+    el.plateAgency.textContent = s.plateAgency || 'CELLTOWA';
+    el.plateUnit.textContent = s.plateUnit || '';
     renderRx();
 }
 
@@ -93,13 +96,24 @@ function renderLed() {
     el.led.classList.toggle('rx', mode === 'rx');
 }
 
+function setBanner(kind, tag, text) {
+    el.banner.className = 't-banner' + (kind ? ' ' + kind : '');
+    el.bannerTag.textContent = tag;
+    el.bannerTag.classList.toggle('hidden', !tag);
+    el.bannerText.textContent = text;
+}
+
 function renderRx() {
     renderLed();
-    if (!ui.screen.power) { el.lcdRx.textContent = ''; return; }
-    if (ui.signal.cutOff) { el.lcdRx.textContent = 'NO SIGNAL'; return; }
+    const n = ui.hud.members.length;
+    el.softMid.textContent = ui.screen.power && n ? `${n} on channel` : '';
+    if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
+    if (!ui.screen.power) { setBanner('', '', 'Type a channel or press ▲'); return; }
+    if (ui.signal.cutOff) { setBanner('err', '!', 'NO SIGNAL'); return; }
     const selfId = ui.hud.selfId;
     if (ui.talking.has(selfId)) {
-        el.lcdRx.textContent = 'TX';
+        const me = memberById(selfId);
+        setBanner('tx', 'TX', me ? `${me.callsign || me.name} (you)` : 'Transmitting');
         return;
     }
     for (let i = ui.talkOrder.length - 1; i >= 0; i--) {
@@ -107,11 +121,12 @@ function renderRx() {
         if (id === selfId || !ui.talking.has(id)) continue;
         const m = memberById(id);
         if (m) {
-            el.lcdRx.textContent = `RX: ${(m.callsign || m.name).toUpperCase()}`;
+            const weak = (ui.staticLevels.get(id) || 0) > 0;
+            setBanner(weak ? 'weak' : 'rx', 'RX', m.callsign ? `${m.callsign} · ${m.name}` : m.name);
             return;
         }
     }
-    el.lcdRx.textContent = 'RX: --';
+    setBanner('', '', 'Monitoring');
 }
 
 /* ---------- HUD ---------- */
@@ -180,13 +195,14 @@ function setBars(node, bars) {
 
 function renderSignal() {
     const g = ui.signal;
-    setBars(el.lcdBars, g.bars);
+    setBars(el.stBars, g.bars);
     setBars(el.hudBars, g.bars);
     el.hudBars.classList.toggle('hidden', !g.enabled);
-    el.lcdBars.classList.toggle('hidden', !g.enabled);
+    el.stBars.classList.toggle('hidden', !g.enabled);
     const nosvc = g.enabled && g.bars === 0;
-    el.lcd.classList.toggle('nosvc', nosvc);
-    el.lcdTower.textContent = !g.enabled ? '' : nosvc ? 'NO SVC' : `TWR ${g.tower || '--'}`;
+    el.tft.classList.toggle('nosvc', nosvc);
+    el.tft.classList.toggle('weak', g.enabled && g.bars > 0 && g.bars <= 2);
+    el.stTower.textContent = !g.enabled ? 'CELLTOWA' : nosvc ? 'NO SERVICE' : (g.tower || 'CELLTOWA');
 }
 
 /* Radio static: band-passed noise, choppy on 1 bar. Made in WebAudio, no sound file. */
@@ -244,7 +260,16 @@ function updateStatic() {
 }
 
 /* ---------- menu ---------- */
+let menuView = 'home';
+let menuSel = 0;
+const homeItems = () => [...el.menu.querySelectorAll('[data-view="home"] .menu-item')];
+
+function renderMenuSel() {
+    homeItems().forEach((b, i) => b.classList.toggle('sel', i === menuSel));
+}
+
 function showView(name) {
+    menuView = name;
     el.menu.querySelectorAll('.menu-view').forEach((v) => v.classList.toggle('hidden', v.dataset.view !== name));
     if (name === 'channel') {
         el.inChannel.value = '';
@@ -252,20 +277,23 @@ function showView(name) {
     } else if (name === 'nickname') {
         el.inNick.value = '';
         setTimeout(() => el.inNick.focus(), 0);
+    } else {
+        document.activeElement && document.activeElement.blur();
+        renderMenuSel();
     }
 }
 
 function openMenu() {
+    cancelEntry();
     ui.menuOpen = true;
+    menuSel = 0;
     el.menu.classList.remove('hidden');
-    el.screen.classList.add('menu-open');
     showView('home');
 }
 
 function closeMenu() {
     ui.menuOpen = false;
     el.menu.classList.add('hidden');
-    el.screen.classList.remove('menu-open');
     document.activeElement && document.activeElement.blur();
 }
 
@@ -282,6 +310,16 @@ function saveNick() {
     closeMenu();
 }
 
+function menuAction(btn) {
+    if (btn.dataset.go) return showView(btn.dataset.go);
+    switch (btn.dataset.action) {
+        case 'back': closeMenu(); break;
+        case 'power': post('powerOff'); closeMenu(); break;
+        case 'joinChannel': joinTyped(); break;
+        case 'saveNick': saveNick(); break;
+    }
+}
+
 el.inChannel.addEventListener('input', () => {
     el.inChannel.value = el.inChannel.value.replace(/[^0-9.,]/g, '');
 });
@@ -290,35 +328,91 @@ el.menu.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
     click();
-    if (btn.dataset.go) return showView(btn.dataset.go);
-    switch (btn.dataset.action) {
-        case 'back': closeMenu(); break;
-        case 'power': post('powerOff'); closeMenu(); break;
-        case 'joinChannel': joinTyped(); break;
-        case 'saveNick': saveNick(); break;
-    }
+    menuAction(btn);
 });
 
-el.inChannel.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); click(); joinTyped(); } });
-el.inNick.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); click(); saveNick(); } });
+el.inChannel.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); click(); joinTyped(); } });
+el.inNick.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); click(); saveNick(); } });
+
+/* ---------- direct channel entry from the keypad ---------- */
+let entryTimer = null;
+function cancelEntry() {
+    if (ui.entry === null) return;
+    ui.entry = null;
+    clearTimeout(entryTimer);
+    renderScreen();
+}
+function typeDigit(d) {
+    if (ui.menuOpen) {
+        if (menuView === 'channel') {
+            if (d === '#') return joinTyped();
+            if (d === '.' && el.inChannel.value.includes('.')) return;
+            if (el.inChannel.value.length < 7) el.inChannel.value += d;
+        }
+        return;
+    }
+    if (d === '#') return submitEntry();
+    let cur = ui.entry || '';
+    if (d === '.' && (cur.includes('.') || cur === '')) return;
+    if (cur.length >= 7) return;
+    ui.entry = cur + d;
+    clearTimeout(entryTimer);
+    entryTimer = setTimeout(cancelEntry, 6000);
+    renderScreen();
+}
+function submitEntry() {
+    if (ui.entry === null) return;
+    const raw = ui.entry.replace(/\.$/, '');
+    ui.entry = null;
+    clearTimeout(entryTimer);
+    renderScreen();
+    if (raw !== '') post('setChannel', { channel: raw });
+}
+function backspaceEntry() {
+    if (ui.entry === null) return;
+    ui.entry = ui.entry.slice(0, -1);
+    if (ui.entry === '') cancelEntry(); else renderScreen();
+}
 
 /* ---------- keys ---------- */
+function pressKey(key) {
+    if (ui.menuOpen && menuView === 'home' && (key === 'chUp' || key === 'chDown')) {
+        const n = homeItems().length;
+        menuSel = (menuSel + (key === 'chDown' ? 1 : n - 1)) % n;
+        return renderMenuSel();
+    }
+    if (ui.menuOpen && key === 'ok') {
+        if (menuView === 'home') return menuAction(homeItems()[menuSel]);
+        if (menuView === 'channel') return joinTyped();
+        if (menuView === 'nickname') return saveNick();
+    }
+    if (ui.menuOpen && key === 'volDown' && menuView !== 'home') return showView('home');
+    switch (key) {
+        case 'chUp': cancelEntry(); post('chUp'); break;
+        case 'chDown': cancelEntry(); post('chDown'); break;
+        case 'volUp': post('volUp'); break;
+        case 'volDown': post('volDown'); break;
+        case 'list': post('toggleList'); break;
+        case 'menu': ui.menuOpen ? closeMenu() : openMenu(); break;
+        case 'ok': submitEntry(); break;
+        case 'emergency': post('emergency'); break;
+    }
+}
+
 document.querySelectorAll('[data-key]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        click();
-        switch (btn.dataset.key) {
-            case 'chUp': post('chUp'); break;
-            case 'chDown': post('chDown'); break;
-            case 'volUp': post('volUp'); break;
-            case 'volDown': post('volDown'); break;
-            case 'list': post('toggleList'); break;
-            case 'menu': ui.menuOpen ? closeMenu() : openMenu(); break;
-            case 'emergency': post('emergency'); break;
-        }
-    });
+    btn.addEventListener('click', () => { click(); pressKey(btn.dataset.key); });
+});
+document.querySelectorAll('[data-digit]').forEach((btn) => {
+    btn.addEventListener('click', () => { click(); typeDigit(btn.dataset.digit); });
 });
 
 /* ---------- open / close ---------- */
+function applyScale() {
+    const base = Number(cfg.scale) || 0.62;
+    document.documentElement.style.setProperty('--s', String(base * (window.innerHeight / 1080)));
+}
+window.addEventListener('resize', applyScale);
+
 function openRadio(screen) {
     if (screen) ui.screen = screen;
     ui.open = true;
@@ -329,19 +423,30 @@ function openRadio(screen) {
 function closeRadio() {
     ui.open = false;
     closeMenu();
+    cancelEntry();
     el.radio.classList.remove('open');
 }
 
 window.addEventListener('keydown', (e) => {
     if (!ui.open) return;
+    const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
     if (e.key === 'Escape') {
         e.preventDefault();
-        if (ui.menuOpen) { closeMenu(); return; }
+        if (ui.entry !== null) return cancelEntry();
+        if (ui.menuOpen) return closeMenu();
         post('close');
-    } else if (e.key === cfg.openKey) {
-        e.preventDefault();
-        post('close');
+        return;
     }
+    if (e.key === cfg.openKey) { e.preventDefault(); post('close'); return; }
+    if (typing) return;
+    if (/^[0-9]$/.test(e.key)) { click(); typeDigit(e.key); }
+    else if (e.key === '.' || e.key === '*') { click(); typeDigit('.'); }
+    else if (e.key === 'Enter' || e.key === '#') { click(); pressKey('ok'); }
+    else if (e.key === 'Backspace') backspaceEntry();
+    else if (e.key === 'ArrowUp') { click(); pressKey('chUp'); }
+    else if (e.key === 'ArrowDown') { click(); pressKey('chDown'); }
+    else if (e.key === 'ArrowLeft') { click(); pressKey('volDown'); }
+    else if (e.key === 'ArrowRight') { click(); pressKey('volUp'); }
 });
 
 /* ---------- messages from Lua ---------- */
@@ -352,7 +457,7 @@ window.addEventListener('message', (event) => {
             Object.assign(cfg, data || {});
             el.inNick.maxLength = cfg.maxNickname;
             el.inChannel.placeholder = `${cfg.minChannel}-${cfg.maxChannel}`;
-            if (cfg.scale) document.documentElement.style.setProperty('--s', String(cfg.scale));
+            applyScale();
             break;
         case 'open':
             openRadio(data);

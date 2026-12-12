@@ -31,8 +31,8 @@ Config.MaxHudRows = 10
 -- Click sound volume for the handheld keys (0.0 - 1.0)
 Config.ClickVolume = 0.15
 
--- Handheld size on screen (1.0 = 320 x 900 px design size; 0.62 fits well at 1080p)
-Config.RadioScale = 0.62
+-- Handheld size on screen at 1080p (1.0 = 372 x 1170 px design size). It scales with screen height.
+Config.RadioScale = 0.5
 
 -- Agency printed on the radio's asset tag, by job name (or Qbox job type). Anyone else gets a personal radio tag.
 Config.AgencyTags = {
