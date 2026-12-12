@@ -83,11 +83,16 @@
                             <div id="menu" class="menu hidden">
                                 <div class="menu-view" data-view="home">
                                     <div class="menu-title">MENU</div>
+                                    <button class="menu-item" data-go="presets">Presets</button>
                                     <button class="menu-item" data-go="channel">Channel</button>
                                     <button class="menu-item" data-go="nickname">Nickname</button>
                                     <button class="menu-item" data-action="layout">Move / resize</button>
                                     <button class="menu-item" data-action="power">Power off</button>
                                     <button class="menu-item dim" data-action="back">Back</button>
+                                </div>
+                                <div class="menu-view hidden" data-view="presets">
+                                    <div class="menu-title">PRESETS · hold 1-9 to save</div>
+                                    <div id="preset-list" class="preset-list"></div>
                                 </div>
                                 <div class="menu-view hidden" data-view="channel">
                                     <div class="menu-title">CHANNEL</div>

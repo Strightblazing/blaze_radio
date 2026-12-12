@@ -50,6 +50,58 @@ local function agencyTag()
     return Config.AgencyTags[job.name] or (job.type and Config.AgencyTags[job.type]) or nil
 end
 
+---------------------------------------------------------------------
+-- Channel presets: keypad slots 1-9, saved per character in KVP
+---------------------------------------------------------------------
+local presets, presetsCid = {}, nil -- presets[slot] = channel number
+
+local function currentCid()
+    local pd = exports.qbx_core:GetPlayerData()
+    return pd and pd.citizenid or nil
+end
+
+local function loadPresets()
+    local cid = currentCid()
+    if cid == presetsCid then return presets end
+    presetsCid, presets = cid, {}
+    if not cid then return presets end
+    local raw = GetResourceKvpString('blaze_radio:presets:' .. cid)
+    local ok, data = pcall(json.decode, raw or '')
+    if ok and type(data) == 'table' then
+        for k, v in pairs(data) do
+            local slot, ch = tonumber(k), Config.NormalizeChannel(v)
+            if slot and slot >= 1 and slot <= 9 and ch then presets[math.tointeger(slot)] = ch end
+        end
+    end
+    return presets
+end
+
+local function savePresets()
+    if not presetsCid then return end
+    local out = {}
+    for slot, ch in pairs(presets) do out[tostring(slot)] = ch end
+    SetResourceKvp('blaze_radio:presets:' .. presetsCid, json.encode(out))
+end
+
+local function presetFor(ch)
+    if not ch or ch == 0 then return nil end
+    for slot = 1, 9 do
+        if loadPresets()[slot] == ch then return slot end
+    end
+    return nil
+end
+
+local function pushPresets()
+    local list = {}
+    loadPresets()
+    for slot = 1, 9 do
+        local ch = presets[slot]
+        list[slot] = ch and { channel = Config.FormatChannel(ch), label = Config.ChannelLabel(ch), locked = Config.IsLocked(ch) } or false
+    end
+    NUI.send('presets', list)
+end
+Radio.pushPresets = pushPresets
+
 local function screenData()
     local ch = state.target or state.channel
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
@@ -69,6 +121,7 @@ local function screenData()
         pending = state.target ~= nil and state.target ~= state.channel,
         plateAgency = agency or 'CELLTOWA',
         plateUnit = agency and cs or '',
+        preset = presetFor(ch),
     }
 end
 
@@ -163,6 +216,38 @@ function Radio.leave(silent)
     Radio.refreshSignal()
 end
 
+function Radio.savePreset(slot)
+    slot = math.tointeger(tonumber(slot))
+    if not slot or slot < 1 or slot > 9 then return end
+    if state.channel == 0 then return notify('Join a channel first, then hold a key to save it.', 'error') end
+    loadPresets()
+    for s, ch in pairs(presets) do
+        if ch == state.channel and s ~= slot then presets[s] = nil end
+    end
+    presets[slot] = state.channel
+    savePresets()
+    notify(('Saved %s to preset %d.'):format(Config.ChannelLabel(state.channel), slot), 'success')
+    pushPresets()
+    pushScreen()
+end
+
+function Radio.recallPreset(slot)
+    slot = math.tointeger(tonumber(slot))
+    local ch = slot and loadPresets()[slot]
+    if not ch then return notify(('Preset %d is empty. Hold the key to save a channel there.'):format(slot or 0), 'inform') end
+    Radio.join(ch, true)
+end
+
+function Radio.clearPreset(slot)
+    slot = math.tointeger(tonumber(slot))
+    if not slot or not loadPresets()[slot] then return end
+    presets[slot] = nil
+    savePresets()
+    notify(('Preset %d cleared.'):format(slot), 'inform')
+    pushPresets()
+    pushScreen()
+end
+
 function Radio.powerOff()
     Radio.leave(false)
 end
@@ -246,6 +331,7 @@ function Radio.open()
     state.open = true
     NUI.focus(true)
     NUI.send('open', screenData())
+    pushPresets()
     refreshProfile()
 end
 
@@ -323,6 +409,7 @@ function Radio.onNuiReady()
     })
     pushScreen()
     pushHud()
+    pushPresets()
     if Radio.pushSignal then Radio.pushSignal() end
 end
 

@@ -22,6 +22,7 @@ const ui = {
     signal: { bars: 4, tower: null, cutOff: false, enabled: true },
     entry: null, // channel being typed on the keypad
     layoutMode: false,
+    presets: [], // [slot] = { channel, label, locked } | false
     layout: { radio: null, hud: null }, // { x, y } as fractions of the screen, s = size multiplier
 };
 
@@ -76,7 +77,7 @@ function renderScreen() {
     const on = !!s.power || ui.entry !== null;
     el.tft.classList.toggle('off', !on);
     el.tft.classList.toggle('pending', !!s.pending);
-    el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}` : 'NO CHANNEL';
+    el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
     el.label.textContent = s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : 'STANDBY';
     el.unit.textContent = s.unit ? `${s.unit} · ${s.name || ''}` : (s.name || '');
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
@@ -110,6 +111,7 @@ function renderRx() {
     const n = ui.hud.members.length;
     el.softMid.textContent = ui.screen.power && n ? `${n} on channel` : '';
     if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
+    if (ui.flash) { setBanner('entry', ui.flash.tag, ui.flash.text); return; }
     if (!ui.screen.power) { setBanner('', '', 'Type a channel or press ▲'); return; }
     if (ui.signal.cutOff) { setBanner('err', '!', ui.signal.jammed ? 'JAMMED' : 'NO SIGNAL'); return; }
     const selfId = ui.hud.selfId;
@@ -269,10 +271,14 @@ function updateStatic() {
 /* ---------- menu ---------- */
 let menuView = 'home';
 let menuSel = 0;
-const homeItems = () => [...el.menu.querySelectorAll('[data-view="home"] .menu-item')];
+const viewItems = () => [...el.menu.querySelectorAll(`[data-view="${menuView}"] .menu-item`)];
+const homeItems = viewItems;
 
 function renderMenuSel() {
-    homeItems().forEach((b, i) => b.classList.toggle('sel', i === menuSel));
+    viewItems().forEach((b, i) => {
+        b.classList.toggle('sel', i === menuSel);
+        if (i === menuSel) b.scrollIntoView({ block: 'nearest' });
+    });
 }
 
 function showView(name) {
@@ -285,9 +291,90 @@ function showView(name) {
         el.inNick.value = '';
         setTimeout(() => el.inNick.focus(), 0);
     } else {
+        if (name === 'presets') renderPresetList();
+        menuSel = name === 'presets' ? Math.max(0, (ui.screen.preset || 1) - 1) : 0;
         document.activeElement && document.activeElement.blur();
         renderMenuSel();
     }
+}
+
+/* ---------- channel presets (slots 1-9) ---------- */
+const presetList = document.getElementById('preset-list');
+function renderPresetList() {
+    let html = '';
+    for (let slot = 1; slot <= 9; slot++) {
+        const p = ui.presets[slot];
+        html += p
+            ? `<button class="menu-item preset-row" data-preset="${slot}"><span class="p-slot">P${slot}</span><span class="p-name">CH ${esc(p.channel)} · ${esc(p.label)}</span><span class="p-clear" data-clear="${slot}" title="Clear">✕</span></button>`
+            : `<button class="menu-item preset-row dim" data-preset="${slot}"><span class="p-slot">P${slot}</span><span class="p-name">Empty: hold ${slot} to save</span></button>`;
+    }
+    presetList.innerHTML = html;
+}
+
+function renderPresetKeys() {
+    document.querySelectorAll('[data-digit]').forEach((b) => {
+        const slot = Number(b.dataset.digit);
+        b.classList.toggle('has-preset', slot >= 1 && slot <= 9 && !!ui.presets[slot]);
+    });
+}
+
+let flashTimer = null;
+function flashBanner(tag, text) {
+    ui.flash = { tag, text };
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { ui.flash = null; renderRx(); }, 1400);
+    renderRx();
+}
+
+function recallPreset(slot) {
+    const p = ui.presets[slot];
+    if (!p) return;
+    flashBanner(`P${slot}`, `CH ${p.channel} · ${p.label}`);
+    post('presetRecall', { slot });
+}
+
+function savePreset(slot) {
+    if (!ui.screen.power) { flashBanner('P' + slot, 'Join a channel first'); post('presetSave', { slot }); return; }
+    flashBanner(`P${slot}`, 'SAVED');
+    post('presetSave', { slot });
+}
+
+// Tap on 1-9: jump to the preset (if saved and nothing typed yet), otherwise type the digit
+function tapDigit(d) {
+    const slot = Number(d);
+    if (!ui.menuOpen && ui.entry === null && slot >= 1 && slot <= 9 && ui.presets[slot]) return recallPreset(slot);
+    typeDigit(d);
+}
+
+const HOLD_MS = 550;
+let hold = null; // { digit, timer, fired }
+function holdStart(d, node) {
+    holdCancel();
+    const slot = Number(d);
+    const canSave = !ui.menuOpen && ui.entry === null && slot >= 1 && slot <= 9;
+    hold = { digit: d, node, fired: false, timer: null };
+    if (canSave) {
+        hold.timer = setTimeout(() => {
+            hold.fired = true;
+            if (node) node.classList.add('pressed');
+            click();
+            savePreset(slot);
+        }, HOLD_MS);
+    }
+}
+function holdEnd(d) {
+    if (!hold || hold.digit !== d) return;
+    clearTimeout(hold.timer);
+    const fired = hold.fired;
+    if (hold.node) hold.node.classList.remove('pressed');
+    hold = null;
+    if (!fired) { click(); tapDigit(d); }
+}
+function holdCancel() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    if (hold.node) hold.node.classList.remove('pressed');
+    hold = null;
 }
 
 function openMenu() {
@@ -319,6 +406,12 @@ function saveNick() {
 
 function menuAction(btn) {
     if (btn.dataset.go) return showView(btn.dataset.go);
+    if (btn.dataset.preset) {
+        const slot = Number(btn.dataset.preset);
+        if (!ui.presets[slot]) return;
+        closeMenu();
+        return recallPreset(slot);
+    }
     switch (btn.dataset.action) {
         case 'back': closeMenu(); break;
         case 'power': post('powerOff'); closeMenu(); break;
@@ -333,6 +426,8 @@ el.inChannel.addEventListener('input', () => {
 });
 
 el.menu.addEventListener('click', (e) => {
+    const clear = e.target.closest('[data-clear]');
+    if (clear) { click(); post('presetClear', { slot: Number(clear.dataset.clear) }); return; }
     const btn = e.target.closest('button');
     if (!btn) return;
     click();
@@ -359,7 +454,13 @@ function typeDigit(d) {
         }
         return;
     }
-    if (d === '#') return submitEntry();
+    if (d === '#') {
+        if (ui.entry !== null) return submitEntry();
+        ui.entry = ''; // start typing a channel by hand (skips presets)
+        clearTimeout(entryTimer);
+        entryTimer = setTimeout(cancelEntry, 6000);
+        return renderScreen();
+    }
     let cur = ui.entry || '';
     if (d === '.' && (cur.includes('.') || cur === '')) return;
     if (cur.length >= 7) return;
@@ -384,13 +485,13 @@ function backspaceEntry() {
 
 /* ---------- keys ---------- */
 function pressKey(key) {
-    if (ui.menuOpen && menuView === 'home' && (key === 'chUp' || key === 'chDown')) {
-        const n = homeItems().length;
+    if (ui.menuOpen && (menuView === 'home' || menuView === 'presets') && (key === 'chUp' || key === 'chDown')) {
+        const n = viewItems().length;
         menuSel = (menuSel + (key === 'chDown' ? 1 : n - 1)) % n;
         return renderMenuSel();
     }
     if (ui.menuOpen && key === 'ok') {
-        if (menuView === 'home') return menuAction(homeItems()[menuSel]);
+        if (menuView === 'home' || menuView === 'presets') return menuAction(viewItems()[menuSel]);
         if (menuView === 'channel') return joinTyped();
         if (menuView === 'nickname') return saveNick();
     }
@@ -411,7 +512,10 @@ document.querySelectorAll('[data-key]').forEach((btn) => {
     btn.addEventListener('click', () => { click(); pressKey(btn.dataset.key); });
 });
 document.querySelectorAll('[data-digit]').forEach((btn) => {
-    btn.addEventListener('click', () => { click(); typeDigit(btn.dataset.digit); });
+    const d = btn.dataset.digit;
+    btn.addEventListener('mousedown', (e) => { if (e.button === 0) holdStart(d, btn); });
+    btn.addEventListener('mouseup', (e) => { if (e.button === 0) holdEnd(d); });
+    btn.addEventListener('mouseleave', () => { if (hold && hold.digit === d && !hold.fired) holdCancel(); });
 });
 
 /* ---------- open / close ---------- */
@@ -563,6 +667,7 @@ function closeRadio() {
     if (ui.layoutMode) return;
     closeMenu();
     cancelEntry();
+    holdCancel();
     el.radio.classList.remove('open');
 }
 
@@ -582,14 +687,27 @@ window.addEventListener('keydown', (e) => {
     }
     if (e.key === cfg.openKey) { e.preventDefault(); post('close'); return; }
     if (typing) return;
-    if (/^[0-9]$/.test(e.key)) { click(); typeDigit(e.key); }
+    if (/^[0-9]$/.test(e.key)) { if (!e.repeat) holdStart(e.key, document.querySelector(`[data-digit="${e.key}"]`)); }
     else if (e.key === '.' || e.key === '*') { click(); typeDigit('.'); }
-    else if (e.key === 'Enter' || e.key === '#') { click(); pressKey('ok'); }
+    else if (e.key === '#') { click(); typeDigit('#'); }
+    else if (e.key === 'Delete' && ui.menuOpen && menuView === 'presets') {
+        const b = viewItems()[menuSel];
+        if (b && ui.presets[Number(b.dataset.preset)]) { click(); post('presetClear', { slot: Number(b.dataset.preset) }); }
+    }
+    else if (e.key === 'Enter') { click(); pressKey('ok'); }
     else if (e.key === 'Backspace') backspaceEntry();
     else if (e.key === 'ArrowUp') { click(); pressKey('chUp'); }
     else if (e.key === 'ArrowDown') { click(); pressKey('chDown'); }
     else if (e.key === 'ArrowLeft') { click(); pressKey('volDown'); }
     else if (e.key === 'ArrowRight') { click(); pressKey('volUp'); }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (/^[0-9]$/.test(e.key) && ui.open && !ui.layoutMode) {
+        const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+        if (typing) return holdCancel();
+        holdEnd(e.key);
+    }
 });
 
 /* ---------- messages from Lua ---------- */
@@ -607,6 +725,12 @@ window.addEventListener('message', (event) => {
             break;
         case 'layout':
             enterLayout(data && data.screen);
+            break;
+        case 'presets':
+            // Lua sends slots 1-9 as a JSON array (index 0 = slot 1)
+            ui.presets = Array.isArray(data) ? [null, ...data] : [];
+            renderPresetKeys();
+            if (ui.menuOpen && menuView === 'presets') { renderPresetList(); renderMenuSel(); }
             break;
         case 'layoutEnd':
             if (ui.layoutMode) { ui.layoutMode = false; document.body.classList.remove('layout'); layoutBar.classList.add('hidden'); layoutSize.classList.add('hidden'); if (!ui.open) el.radio.classList.remove('open'); renderHud(); applyScale(); }

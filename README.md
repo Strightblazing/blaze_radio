@@ -8,6 +8,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
+- Channel presets on keypad keys 1–9, saved per character.
 - Radio nicknames, saved in the database. Call signs come from the Qbox `callsign` metadata.
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
 - Mobile repeaters: on-duty units park a command vehicle and raise its mast (ox_target or `/repeater`). It works as a tower (about 1500 m) until the vehicle moves, the engine stops or the unit goes off duty. Radios linked to it show `RPT · <call sign>`.
@@ -55,8 +56,10 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | pma-voice radio key | Push to talk (unchanged) |
 | **▲ / ▼** (or the channel knob, or arrow keys) | Step through channels you're allowed on |
 | **◀ / ▶** (or the volume knob) | Radio volume, 0 to 10 (saved) |
-| **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. **✱** is the decimal point (3 ✱ 5 # = CH 3.5) |
-| **MENU** | Channel, nickname, move / resize, or power off. ▲ / ▼ and **OK** move through it |
+| **Hold 1–9** (keypad or number keys) | Save the current channel as a preset in that slot (a green dot marks saved keys) |
+| **Tap 1–9** | Jump to that preset. On an empty key, it starts typing a channel instead |
+| **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. Start with **#** to type a channel that begins with a saved key. **✱** is the decimal point (# 3 ✱ 5 # = CH 3.5) |
+| **MENU** | Presets (jump or clear), channel, nickname, move / resize, or power off. ▲ / ▼ and **OK** move through it |
 | **LIST** | Show or hide the member list on the HUD |
 | Orange top button | Emergency button (coming in a later version) |
 | `/radiohud` | Show or hide the HUD (saved) |
