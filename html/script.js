@@ -60,15 +60,22 @@ let caseUrl = null, casePromise = null;
 
 // The orange emergency button, painted into the case on the top between the knobs so it is lit like
 // the real knobs (front-left light), sits in a dark socket and carries the same grain as the case.
-const EMER = { x: 292, y: 336, r: 19, h: 13 }; // socket centre on the top surface, cap half-width and height (case px)
+const EMER = { x: 292, y: 334.5, r: 18, h: 12, ry: 3, topY: 330, frontY: 338.5 }; // top surface of the case is y 330-338 // socket centre on the top surface, cap half-width and height (case px)
 function paintEmergency(g) {
-    const { x, y, r, h } = EMER;
-    const ell = (cx, cy, rx, ry) => { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
+    const { x, y, r, h, ry, topY, frontY } = EMER;
+    const ell = (cx, cy, rx, ry2) => { g.beginPath(); g.ellipse(cx, cy, rx, ry2, 0, 0, Math.PI * 2); };
     g.save();
-    // contact shadow + dark socket the cap sits in
-    g.filter = 'blur(2px)'; g.fillStyle = 'rgba(0,0,0,.55)'; ell(x + 1, y + 1.5, r + 8, 6.5); g.fill(); g.filter = 'none';
-    g.fillStyle = '#141516'; ell(x, y, r + 5, 5.5); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r + 5, 5.5, 0, Math.PI, Math.PI * 2); g.stroke();
+    // shadows stay on the top surface only (never spill over the front edge)
+    g.save();
+    g.beginPath(); g.rect(x - r - 30, topY - 20, (r + 30) * 2, frontY - topY + 20); g.clip();
+    g.globalCompositeOperation = 'source-atop'; // only on the case itself, never on the transparent air above it
+    // soft cast shadow, thrown right and back (light comes from the front-left, like on the knobs)
+    g.filter = 'blur(2.5px)';
+    g.fillStyle = 'rgba(0,0,0,.38)'; ell(x + 6, y - 1, r + 4, ry + 1.5); g.fill();
+    g.filter = 'none';
+    // thin seam where the cap goes into the case, like under the knob collars
+    g.fillStyle = 'rgba(12,12,14,.85)'; ell(x, y, r + 1.6, ry + 0.8); g.fill();
+    g.restore();
     // cap side: a short cylinder, shaded across like the knobs
     const side = g.createLinearGradient(x - r, 0, x + r, 0);
     side.addColorStop(0, '#4a1b00'); side.addColorStop(0.12, '#9c4100'); side.addColorStop(0.33, '#f58a2a');
@@ -77,20 +84,20 @@ function paintEmergency(g) {
     g.beginPath();
     g.moveTo(x - r, y - h);
     g.lineTo(x - r, y);
-    g.ellipse(x, y, r, 4.2, 0, Math.PI, 0, true);
+    g.ellipse(x, y, r, ry, 0, Math.PI, 0, true);
     g.lineTo(x + r, y - h);
     g.closePath();
     g.fill();
     // soft dark band where the cap meets the socket
-    const foot = g.createLinearGradient(0, y - 4, 0, y + 4);
-    foot.addColorStop(0, 'rgba(0,0,0,0)'); foot.addColorStop(1, 'rgba(0,0,0,.45)');
-    g.fillStyle = foot; g.beginPath(); g.ellipse(x, y, r, 4.2, 0, 0, Math.PI); g.lineTo(x - r, y - 4); g.lineTo(x + r, y - 4); g.fill();
+    const foot = g.createLinearGradient(0, y - 3, 0, y + ry);
+    foot.addColorStop(0, 'rgba(0,0,0,0)'); foot.addColorStop(1, 'rgba(0,0,0,.25)');
+    g.fillStyle = foot; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI); g.lineTo(x - r, y - 3); g.lineTo(x + r, y - 3); g.fill();
     // top face: slightly domed, lighter toward the front-left
     const top = g.createRadialGradient(x - r * 0.35, y - h - 1.5, 1, x, y - h, r);
     top.addColorStop(0, '#ffb466'); top.addColorStop(0.55, '#f7891f'); top.addColorStop(1, '#c35a00');
-    g.fillStyle = top; ell(x, y - h, r, 4.2); g.fill();
-    g.strokeStyle = 'rgba(70,25,0,.55)'; g.lineWidth = 0.8; ell(x, y - h, r - 0.4, 3.9); g.stroke();
-    g.strokeStyle = 'rgba(255,220,170,.35)'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(x, y - h, r - 1.2, 3.4, 0, Math.PI * 1.05, Math.PI * 1.65); g.stroke();
+    g.fillStyle = top; ell(x, y - h, r, ry); g.fill();
+    g.strokeStyle = 'rgba(70,25,0,.45)'; g.lineWidth = 0.8; ell(x, y - h, r - 0.4, ry - 0.3); g.stroke();
+    g.strokeStyle = 'rgba(255,220,170,.35)'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(x, y - h, r - 1.2, ry - 0.8, 0, Math.PI * 1.05, Math.PI * 1.65); g.stroke();
     g.restore();
     // matte grain like the case
     const bx = x - r - 6, by = y - h - 6, bw = (r + 6) * 2, bh = h + 14;
