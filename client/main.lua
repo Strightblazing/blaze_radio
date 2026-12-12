@@ -209,13 +209,22 @@ end
 -- Channels
 ---------------------------------------------------------------------
 -- Joins a channel. Returns true if the join was sent to pma-voice.
-function Radio.join(raw, fromMenu)
+-- viaStation: joined from a base station console (no handheld or battery needed; the server checks access)
+function Radio.join(raw, fromMenu, viaStation)
     local ch = Config.NormalizeChannel(raw)
     if not ch then
         notify(('Pick a channel from %d to %d.'):format(Config.MinChannel, Config.MaxChannel), 'error')
         return false
     end
-    if not hasRadio() then
+    if Radio.atStation and Radio.atStation() and not viaStation then
+        notify('You are on a base station. Walk away from the desk to use your handheld.', 'error')
+        state.target = nil
+        pushScreen()
+        return false
+    end
+    if viaStation then
+        -- skip the handheld checks
+    elseif not hasRadio() then
         notify('You need a radio.', 'error')
         return false
     end
@@ -225,7 +234,7 @@ function Radio.join(raw, fromMenu)
         pushScreen()
         return false
     end
-    if not canJoinLocal(ch) then
+    if not viaStation and not canJoinLocal(ch) then
         notify(('%s is locked.'):format(Config.ChannelLabel(ch)), 'error')
         state.target = nil
         pushScreen()
@@ -635,6 +644,7 @@ local checkQueued = false
 
 local function lostRadio()
     if state.channel == 0 and not state.open then return end
+    if Radio.atStation and Radio.atStation() then return Radio.close() end -- the desk keeps you on
     Radio.close()
     Radio.leave(true)
     notify('You no longer have a radio.', 'error')

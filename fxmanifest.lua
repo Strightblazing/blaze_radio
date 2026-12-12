@@ -28,6 +28,7 @@ client_scripts {
     'client/finder.lua',
     'client/mandown.lua',
     'client/blips.lua',
+    'client/stations.lua',
     'client/builder.lua',
 }
 
@@ -36,7 +37,9 @@ server_scripts {
     'server/logs.lua',
     'server/main.lua',
     'server/sites.lua',
+    'server/listen.lua',
     'server/scan.lua',
+    'server/stations.lua',
     'server/builder.lua',
     'server/version.lua',
 }

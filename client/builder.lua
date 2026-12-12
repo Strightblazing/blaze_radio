@@ -323,6 +323,160 @@ function modelsMenu()
 end
 
 ---------------------------------------------------------------------
+-- Base stations
+---------------------------------------------------------------------
+local ST = Config.Stations or {}
+local stationsMenu
+
+local function channelList(chs)
+    local out = {}
+    for _, c in ipairs(chs or {}) do out[#out + 1] = Config.FormatChannel(c) end
+    return table.concat(out, ', ')
+end
+
+local function parseChannels(text)
+    local out = {}
+    for part in tostring(text or ''):gmatch('[^,%s]+') do
+        local ch = Config.NormalizeChannel(part)
+        if ch then out[#out + 1] = ch end
+    end
+    return out
+end
+
+-- s = existing station or nil; returns the form data or nil when cancelled
+local function stationForm(s)
+    s = s or {}
+    local input = lib.inputDialog(s.id and ('Edit %s'):format(s.label) or 'New base station', {
+        { type = 'input', label = 'Name', default = s.label, placeholder = 'Mission Row dispatch desk', required = true, max = 64 },
+        { type = 'number', label = 'Home channel', default = s.channel, required = true, min = Config.MinChannel, max = Config.MaxChannel, precision = Config.ChannelDecimals },
+        { type = 'input', label = 'Other channels it can switch to', default = channelList(s.channels), placeholder = '2, 3.5, 5', description = 'Comma separated, empty = home channel only' },
+        { type = 'multi-select', label = 'Who can use it', description = 'Empty = anyone', options = jobOptions(s.jobs), default = s.id and s.jobs or (not s.id and ST.DefaultJobs or nil), searchable = true, clearable = true },
+        { type = 'checkbox', label = 'Room speaker (people nearby hear the channel)', checked = s.id == nil or s.speaker == true },
+        { type = 'number', label = 'Antenna range (m), 0 = off', default = s.antenna or ((ST.Antenna or {}).Enabled and (ST.Antenna.Range or 500) or 0), min = 0, max = 3000 },
+    })
+    if not input then return nil end
+    return { label = input[1], channel = input[2], channels = parseChannels(input[3]), jobs = input[4], speaker = input[5], antenna = input[6] or 0 }
+end
+
+local function pickStationModel(cb)
+    local opts = {}
+    for _, p in ipairs(ST.Props or {}) do
+        if IsModelInCdimage(joaat(p.model)) then
+            opts[#opts + 1] = { title = p.label, description = p.model, icon = 'tower-broadcast', onSelect = function() cb(p.model) end }
+        end
+    end
+    opts[#opts + 1] = {
+        title = 'Other GTA model...', icon = 'keyboard',
+        onSelect = function()
+            local input = lib.inputDialog('Any GTA model', { { type = 'input', label = 'Model name', required = true, max = 64 } })
+            if not input then return stationsMenu() end
+            local model = input[1]:match('^%s*(.-)%s*$')
+            if not IsModelInCdimage(joaat(model)) then
+                notify(('"%s" is not a GTA model.'):format(model), 'error')
+                return stationsMenu()
+            end
+            cb(model)
+        end,
+    }
+    lib.registerContext({ id = 'blaze_radio_station_props', title = 'Pick a desk prop', menu = 'blaze_radio_stations', options = opts })
+    lib.showContext('blaze_radio_station_props')
+end
+
+local function placeStation()
+    pickStationModel(function(model)
+        local spot = Radio.placeProp(model)
+        if not spot then return stationsMenu() end
+        local form = stationForm(nil)
+        if not form then return stationsMenu() end
+        form.model, form.coords, form.heading = model, spot.coords, spot.heading
+        local ok, err = lib.callback.await('blaze_radio:stations:add', false, form)
+        if ok then notify(('Base station "%s" placed.'):format(form.label), 'success') else notify(err or 'Could not save.', 'error') end
+        Wait(250)
+        stationsMenu()
+    end)
+end
+
+function Radio.stationMenu(s)
+    local opts = {
+        { title = ('Home CH %s · %s'):format(Config.FormatChannel(s.channel), Config.ChannelLabel(s.channel)), description = #(s.channels or {}) > 0 and ('Also: ' .. channelList(s.channels)) or 'Home channel only', icon = 'tower-broadcast', readOnly = true },
+        { title = ('For: %s'):format(s.jobs and table.concat(s.jobs, ', ') or 'everyone'), icon = 'users', readOnly = true },
+        { title = ('Room speaker %s · antenna %s'):format(s.speaker and 'on' or 'off', (s.antenna or 0) > 0 and ('%d m'):format(math.floor(s.antenna)) or 'off'), icon = 'sliders', readOnly = true },
+        {
+            title = 'Edit', icon = 'pen',
+            onSelect = function()
+                local form = stationForm(s)
+                if form then
+                    local ok, err = lib.callback.await('blaze_radio:stations:edit', false, s.id, form)
+                    if ok then notify('Saved.', 'success') else notify(err or 'Could not save.', 'error') end
+                    Wait(250)
+                end
+                stationsMenu()
+            end,
+        },
+        {
+            title = 'Move', description = 'Place the same prop again', icon = 'up-down-left-right',
+            onSelect = function()
+                local spot = Radio.placeProp(s.model)
+                if spot then
+                    local ok, err = lib.callback.await('blaze_radio:stations:move', false, s.id, spot.coords, spot.heading)
+                    if ok then notify('Moved.', 'success') else notify(err or 'Could not move.', 'error') end
+                    Wait(250)
+                end
+                stationsMenu()
+            end,
+        },
+        {
+            title = 'Teleport here', icon = 'location-arrow',
+            onSelect = function() SetEntityCoords(cache.ped, s.x, s.y, s.z + 1.0, false, false, false, false) end,
+        },
+        {
+            title = 'Delete', icon = 'trash', iconColor = '#e05a5a',
+            onSelect = function()
+                if lib.alertDialog({ header = ('Delete "%s"?'):format(s.label), content = 'The desk prop and its settings are removed.', centered = true, cancel = true }) ~= 'confirm' then
+                    return Radio.stationMenu(s)
+                end
+                local ok, err = lib.callback.await('blaze_radio:stations:delete', false, s.id)
+                if ok then notify('Deleted.', 'success') else notify(err or 'Could not delete.', 'error') end
+                Wait(250)
+                stationsMenu()
+            end,
+        },
+    }
+    lib.registerContext({ id = 'blaze_radio_station', title = s.label, menu = 'blaze_radio_stations', options = opts })
+    lib.showContext('blaze_radio_station')
+end
+
+function stationsMenu()
+    local opts = {
+        { title = 'Place a base station', description = 'Aim where the desk radio goes', icon = 'plus', onSelect = placeStation },
+    }
+    local pos = GetEntityCoords(cache.ped)
+    local all = Radio.stations and Radio.stations() or {}
+    for _, s in ipairs(all) do
+        local d = #(pos - vec3(s.x, s.y, s.z))
+        opts[#opts + 1] = {
+            title = s.label,
+            description = ('CH %s · %s · %s away'):format(Config.FormatChannel(s.live or s.channel), s.jobs and table.concat(s.jobs, ', ') or 'everyone',
+                d < 1000 and ('%d m'):format(math.floor(d)) or ('%.1f km'):format(d / 1000)),
+            icon = 'tower-broadcast',
+            onSelect = function() Radio.stationMenu(s) end,
+        }
+    end
+    lib.registerContext({ id = 'blaze_radio_stations', title = ('Base stations (%d)'):format(#all), menu = 'blaze_radio_builder', options = opts })
+    lib.showContext('blaze_radio_stations')
+end
+
+local channelAdmin = false
+function Radio.isChannelAdmin() return channelAdmin end
+CreateThread(function()
+    Wait(2000)
+    channelAdmin = lib.callback.await('blaze_radio:builder:isAdmin', false) == true
+end)
+RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
+    SetTimeout(2000, function() channelAdmin = lib.callback.await('blaze_radio:builder:isAdmin', false) == true end)
+end)
+
+---------------------------------------------------------------------
 -- Main menu
 ---------------------------------------------------------------------
 function openMenu()
@@ -333,7 +487,7 @@ function openMenu()
     end
     local nPresets = 0
     for _ in pairs(Config.JobPresets) do nPresets = nPresets + 1 end
-    lib.registerContext({
+    local menu = {
         id = 'blaze_radio_builder',
         title = 'Radio channels',
         options = {
@@ -342,7 +496,11 @@ function openMenu()
             { title = 'Radio per job', description = 'PX-6, XG-200 or PX-8 XE', icon = 'walkie-talkie', onSelect = modelsMenu },
             { title = 'Towers and signal', description = '/radiotowers', icon = 'tower-broadcast', onSelect = function() ExecuteCommand('radiotowers') end },
         },
-    })
+    }
+    if ST.Enabled then
+        table.insert(menu.options, 4, { title = 'Base stations', description = 'Desk radios in stations: place, edit, move', icon = 'building', onSelect = stationsMenu })
+    end
+    lib.registerContext(menu)
     lib.showContext('blaze_radio_builder')
 end
 

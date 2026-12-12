@@ -27,6 +27,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Unit locations: on channels with `blips = true` (the LEO, fire and EMS channels by default), members see each other on the map with call signs and heading.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
 - Channel builder (`/radiochannels`): add, edit, renumber and remove channels, pick which jobs can join or only listen with scan, encryption, unit blips and tower-free channels. Set default keypad presets per job (and send them to everyone on duty now) and which radio each job carries. Saved in the database and applied live, including the pma-voice channel locks. config.lua stays as it is; anything can be reset to it.
+- Base stations: desk radios admins place in stations (`/radiochannels` > Base stations) with any GTA prop. Use one with ox_target (Use base station): no handheld or battery needed, always full signal, works when towers are down. A console menu switches between the station's channels and shows who is on. Walk away and you go back to your handheld's channel. Room speaker: people near the desk hear its channel quietly without a radio. Antenna: each base station is a small tower (500 m by default). Standing near one charges your handheld.
 - In-game tower editing (`/radiotowers`): change any tower's range, turn built-in towers off, set where people reach them, and tune signal strength (bar levels, building penalty, vehicle boosts). Saved in the database; config.lua stays as it is and "Reset to config.lua" undoes it.
 - Tower info: open a tower in `/radiotowers` or target one (ox_target) to see its status, your signal from it where you stand, distance and range, whether you're linked to it, and how many radios are linked right now.
 - Tower sabotage: civilians with a `tower_toolkit` target a tower, pass a skill check and take it offline for 10 minutes. Police get an alarm and a blip, police and mechanics can repair it early on the spot, and there's a cooldown per tower and per player.
@@ -119,6 +120,7 @@ The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tabl
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
 - `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.Stations`: base stations (use and stay distance, room speaker range and volume, antenna range, charging, desk props).
 - `Config.Builder`: who can use `/radiochannels`. `Config.JobPresets`: default presets per job (easier in game).
 - `Config.Sabotage`: on or off, the item, who can't sabotage, how long a tower stays down, cooldowns, the skill check, who gets the alarm and who can repair.
 - `Config.SignalFinder`: on or off, beeps, the sweep (angle and speed), timeout, and the animation (Pazeee "bad signal" style or the GTA fallback). Off = `/radiosignal` shows a text report instead.

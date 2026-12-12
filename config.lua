@@ -330,6 +330,40 @@ Config.JobPresets = {
     -- police = { [1] = 1, [2] = 2, [3] = 5 },
 }
 
+-- Base stations: desk radios placed in stations with /radiochannels > Base stations (admins).
+-- Use one with ox_target: no handheld or battery needed, always full signal (wired to the network).
+-- Walk away and you drop back to your handheld's channel.
+Config.Stations = {
+    Enabled = true,
+    UseDistance = 2.0,      -- ox_target distance
+    StayDistance = 3.5,     -- walk further than this from the desk and you leave the console
+    DrawDistance = 150.0,   -- desk props spawn for players within this distance
+    DefaultJobs = { 'leo', 'ems', 'firefighter' }, -- preselected when placing a new one
+    Speaker = {
+        Enabled = true,     -- people near the desk hear its channel quietly, no radio needed
+        Range = 8.0,        -- meters
+        Volume = 0.35,      -- 0.0 - 1.0 at the desk, fades out toward Range
+    },
+    Antenna = {
+        Enabled = true,     -- each base station is a small tower, so the station and its lot have coverage
+        Range = 500.0,      -- default for new base stations (change per station in game)
+    },
+    Charge = {
+        Enabled = true,     -- standing near a base station charges your handheld (like a charging rack)
+        Range = 4.0,
+        Rate = 6.0,         -- % per minute
+    },
+    -- Desk props to pick from (missing models are hidden; "Other GTA model..." takes any name)
+    Props = {
+        { model = 'prop_police_radio_main',    label = 'Police desk radio' },
+        { model = 'prop_police_radio_handset', label = 'Desk radio handset' },
+        { model = 'prop_cs_hand_radio',        label = 'Handheld on a charger' },
+        { model = 'prop_ld_monitor_01',        label = 'Monitor' },
+        { model = 'prop_monitor_01a',          label = 'Monitor (old)' },
+        { model = 'prop_laptop_lester2',       label = 'Laptop' },
+    },
+}
+
 Config.TowerPlacement = {
     Enabled = true,
     Admin = 'group.admin',   -- ace that may use /radiotowers

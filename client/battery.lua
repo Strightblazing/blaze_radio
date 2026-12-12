@@ -71,6 +71,7 @@ local function die()
 end
 
 local function chargerHere()
+    if Radio.nearStationCharger and Radio.nearStationCharger() then return true end
     local C = B.Charge or {}
     if not C.Enabled then return false end
     local ped = cache.ped
@@ -103,7 +104,7 @@ CreateThread(function()
             if charging then
                 level = math.min(100, level + (B.Charge.Rate or 4.0) * mins)
                 if not wasCharging then notify('Radio charging.', 'success') end
-            elseif state.channel ~= 0 then
+            elseif state.channel ~= 0 and not (Radio.atStation and Radio.atStation()) then
                 level = math.max(0, level - ((B.DrainOn or 0.6) + (talking and (B.DrainTalk or 3.0) or 0)) * mins)
             end
             if wasCharging ~= charging then push(true) end

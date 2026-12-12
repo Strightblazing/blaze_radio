@@ -7,41 +7,24 @@ if not Config.Scan.Enabled then return end
 
 local wanted = {}    -- [src] = { ch, ... } what the client asked to scan (presets)
 local scanning = {}  -- [src] = { [ch] = true } what is live right now
-local byChannel = {} -- [ch] = { [src] = true }
-
-local function voiceMembers(ch)
-    local ok, list = pcall(function() return exports['pma-voice']:getPlayersInRadioChannel(ch) end)
-    return ok and type(list) == 'table' and list or {}
-end
 
 local function homeOf(src)
     return tonumber(Player(src).state.radioChannel) or 0
 end
 
--- Add / remove the scanner on every member's pma-voice radio list
+-- Listen-only on a channel (server/listen.lua does the pma-voice lists)
 local function attach(src, ch)
     scanning[src] = scanning[src] or {}
     if scanning[src][ch] then return end
     scanning[src][ch] = true
-    byChannel[ch] = byChannel[ch] or {}
-    byChannel[ch][src] = true
-    for member in pairs(voiceMembers(ch)) do
-        if member ~= src then TriggerClientEvent('pma-voice:addPlayerToRadio', member, src, '') end
-    end
+    Listen.add(src, ch, 'scan')
 end
 
 local function detach(src, ch, silent)
     if not (scanning[src] and scanning[src][ch]) then return end
     scanning[src][ch] = nil
-    if byChannel[ch] then
-        byChannel[ch][src] = nil
-        if not next(byChannel[ch]) then byChannel[ch] = nil end
-    end
-    if silent then return end
-    for member in pairs(voiceMembers(ch)) do
-        if member ~= src then TriggerClientEvent('pma-voice:removePlayerFromRadio', member, src) end
-    end
-    TriggerClientEvent('blaze_radio:client:scanStop', src, ch)
+    Listen.remove(src, ch, 'scan', silent)
+    if not silent then TriggerClientEvent('blaze_radio:client:scanStop', src, ch) end
 end
 
 local function detachAll(src)
@@ -94,14 +77,10 @@ RegisterNetEvent('blaze_radio:server:setScan', function(list)
     apply(src)
 end)
 
--- Someone joined a channel (from server/main.lua)
+-- Someone joined a channel (from server/main.lua; server/listen.lua fixes the voice lists)
 AddEventHandler('blaze_radio:server:joinedChannel', function(src, ch)
-    -- a scanner made a scanned channel its own: it's a real member now, drop the scan quietly
-    if scanning[src] and scanning[src][ch] then detach(src, ch, true) end
-    -- the new member's pma-voice list came from pma-voice and doesn't know our scanners: add them
-    for scanner in pairs(byChannel[ch] or {}) do
-        if scanner ~= src then TriggerClientEvent('pma-voice:addPlayerToRadio', src, scanner, '') end
-    end
+    -- a scanner made a scanned channel its own: it's a real member now
+    if scanning[src] and scanning[src][ch] then scanning[src][ch] = nil end
     if wanted[src] then SetTimeout(250, function() apply(src) end) end
 end)
 
@@ -114,26 +93,6 @@ AddStateBagChangeHandler('radioChannel', nil, function(bagName, _, value)
     end)
 end)
 
--- Pass "who is talking" on scanned channels to the scanners
-RegisterNetEvent('pma-voice:setTalkingOnRadio', function(talking)
-    local src = source
-    local ch = homeOf(src)
-    local list = byChannel[ch]
-    if not list then return end
-    local info = RadioMemberInfo(ch, src)
-    local payload = {
-        id = src,
-        talking = talking == true,
-        channel = Config.FormatChannel(ch),
-        label = Config.ChannelLabel(ch),
-        name = info and info.name or nil,
-        callsign = info and info.callsign or nil,
-    }
-    for scanner in pairs(list) do
-        if scanner ~= src then TriggerClientEvent('blaze_radio:client:scanTalk', scanner, payload) end
-    end
-end)
-
 -- Job / duty changes can take scan access away
 local function recheck(src)
     src = tonumber(src)
@@ -144,7 +103,7 @@ AddEventHandler('QBCore:Server:OnJobUpdate', recheck)
 
 AddEventHandler('playerDropped', function()
     local src = source
-    detachAll(src)
+    scanning[src] = nil -- server/listen.lua clears the voice lists
     wanted[src] = nil
 end)
 

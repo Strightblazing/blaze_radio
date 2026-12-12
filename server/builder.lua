@@ -70,6 +70,8 @@ local MODELS = { px6 = true, xg200 = true, px8 = true }
 -- Callbacks
 ---------------------------------------------------------------------
 -- How many radios are on each channel right now: { ['<ch>'] = n }
+lib.callback.register('blaze_radio:builder:isAdmin', function(src) return isAdmin(src) end)
+
 lib.callback.register('blaze_radio:builder:counts', function(src)
     if not isAdmin(src) then return {} end
     local out = {}

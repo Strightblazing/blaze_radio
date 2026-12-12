@@ -7,6 +7,11 @@ local members = {}        -- [channel] = { [src] = { name = string, callsign = s
 function RadioMemberInfo(ch, src)
     return members[ch] and members[ch][src] or nil
 end
+
+-- For server/stations.lua: everyone on a channel { [src] = { name, callsign } }
+function RadioChannelMembers(ch)
+    return members[ch] or {}
+end
 local playerChannel = {}  -- [src] = channel
 local nicknames = {}      -- [citizenid] = string | false (cache)
 local lastNickChange = {} -- [src] = os.time()
@@ -206,6 +211,8 @@ end)
 ---------------------------------------------------------------------
 local function canUseChannel(src, ch)
     if not Config.IsLocked(ch) then return true end
+    -- at a base station that is allowed on this channel (server/stations.lua)
+    if StationAllows and StationAllows(src, ch) then return true end
     local player = exports.qbx_core:GetPlayer(src)
     if not player then return false end
     return Config.JobAllowed(ch, player.PlayerData.job)

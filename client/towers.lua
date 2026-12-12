@@ -150,6 +150,8 @@ end
 ---------------------------------------------------------------------
 -- Admin menu
 ---------------------------------------------------------------------
+Radio.placeProp = placeProp -- also used for base stations (client/stations.lua)
+
 local openMenu
 
 local function startPlacement(model)

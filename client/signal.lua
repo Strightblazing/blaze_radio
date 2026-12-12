@@ -64,6 +64,14 @@ local function allTowers()
     for _, r in ipairs(GlobalState.blazeRadioRepeaters or {}) do
         list[#list + 1] = { label = 'Mobile repeater (' .. r.short .. ')', short = r.short, coords = vec3(r.x, r.y, 0.0), range = r.range, mobile = true, key = 'rp:' .. tostring(r.id) }
     end
+    local ST = Config.Stations or {}
+    if ST.Enabled and (ST.Antenna or {}).Enabled then
+        for _, s in ipairs(GlobalState.blazeRadioStations or {}) do
+            if (tonumber(s.antenna) or 0) > 0 then
+                list[#list + 1] = { label = s.label .. ' (base station)', short = 'BASE', coords = vec3(s.x, s.y, s.z), range = s.antenna, key = 'st:' .. s.id, station = s.id }
+            end
+        end
+    end
     towerCache = list
     return list
 end
@@ -82,6 +90,7 @@ end
 
 -- the handler runs before GlobalState holds the new value, so drop the cache on the next tick
 local function dropTowers() SetTimeout(0, function() towerCache = nil end) end
+AddStateBagChangeHandler('blazeRadioStations', 'global', dropTowers)
 AddStateBagChangeHandler('blazeRadioTowers', 'global', dropTowers)
 AddStateBagChangeHandler('blazeRadioRepeaters', 'global', dropTowers)
 AddStateBagChangeHandler('blazeRadioBuiltin', 'global', dropTowers)
@@ -201,6 +210,8 @@ function Radio.refreshSignal()
     local bars, tower, jam, towerKey
     if not S.Enabled then
         bars, tower = 4, nil
+    elseif Radio.atStation and Radio.atStation() then
+        bars, tower = 4, 'BASE' -- wired to the network
     elseif channelIgnoresTowers(state.channel) then
         jam = Config.Jammers.JamDirect and jamAt(GetEntityCoords(cache.ped)) == 'jammed' and 'jammed' or nil
         bars, tower = jam and 0 or 4, jam and 'JAMMED' or 'DIRECT'
@@ -219,6 +230,7 @@ function Radio.refreshSignal()
 
     -- no tower but not jammed: talkaround (direct, short range, 1 bar)
     local talkaround = TA.Enabled == true and S.Enabled and state.channel ~= 0 and bars == 0 and not jammed
+        and tower ~= 'BASE'
         and not channelIgnoresTowers(state.channel)
     if talkaround then bars, tower = 1, 'TALKAROUND' end
     if talkaround ~= sig.talkaround then
