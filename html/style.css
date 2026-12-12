@@ -168,12 +168,12 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .led.rx { background: #39e07c; box-shadow: 0 0 7px #39e07c; }
 .led.tx { background: #ff4b3e; box-shadow: 0 0 7px #ff4b3e; }
 
-/* the screen: designed at 266 px wide, scaled into each model's window */
+/* the screen: designed at 200 px wide (TFT_W in script.js), scaled into each model's window */
 .screen-win { overflow: hidden; border-radius: 2px; }
 .tft {
     position: relative;
     overflow: hidden;
-    width: 266px;
+    width: 200px;
     height: 178px;
     transform-origin: top left;
     background: linear-gradient(180deg, #0e1a2c 0%, #0a1322 100%);

@@ -92,6 +92,18 @@ const MODELS = {
 };
 
 let currentModel = null;
+// big channel name: shrink long names to fit instead of cutting them off (28 px down to 17 px)
+function setLabel(text) {
+    el.label.textContent = text;
+    let size = 28;
+    el.label.style.fontSize = size + 'px';
+    if (!el.label.clientWidth) return; // radio hidden: measured again when it opens
+    while (size > 17 && el.label.scrollWidth > el.label.clientWidth) {
+        size -= 1;
+        el.label.style.fontSize = size + 'px';
+    }
+}
+const TFT_W = 200; // keep in step with .tft width in style.css
 function setModel(name) {
     if (!MODELS[name]) name = 'px6';
     if (name === currentModel) return;
@@ -108,8 +120,8 @@ function setModel(name) {
         node.style.width = `${r[2]}px`; node.style.height = `${r[3]}px`;
         node.style.borderRadius = `${r[4]}px`;
     });
-    // the screen is laid out at 266 px wide; scale it into this model's window
-    const sc = parts.screen[2] / 266;
+    // the screen is laid out at TFT_W px wide; scale it into this model's window (narrower = bigger text)
+    const sc = parts.screen[2] / TFT_W;
     el.tft.style.transform = `scale(${sc})`;
     el.tft.style.height = `${parts.screen[3] / sc}px`;
 }
@@ -227,7 +239,7 @@ function renderScreen() {
     el.tft.classList.toggle('off', !on);
     el.tft.classList.toggle('pending', !!s.pending);
     el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
-    el.label.textContent = s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : (s.batteryDead ? 'NO POWER' : 'STANDBY');
+    setLabel(s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : (s.batteryDead ? 'NO POWER' : 'STANDBY'));
     el.unit.textContent = s.unit ? `${s.unit} · ${s.name || ''}` : (s.name || '');
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
     el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';

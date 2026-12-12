@@ -47,7 +47,7 @@ Config.MaxHudRows = 10
 Config.ClickVolume = 0.15
 
 -- Handheld size on screen at 1080p (1.0 = about 480 x 1260 px). It scales with screen height.
-Config.RadioScale = 0.5
+Config.RadioScale = 0.62 -- players can still resize it with MENU > Move / resize
 
 -- Which radio each job carries, by job name (or Qbox job type). Everyone else gets Default.
 --   'px6'   = black, full keypad (after the APX 6000)
