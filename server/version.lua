@@ -71,7 +71,9 @@ local function banner()
     for _, l in ipairs(logo()) do print(l) end
     print(boxed(''))
     print(boxed(('  ^7RADIO ^1v%s^7  ·  %s · %s'):format(VERSION, fw, voice)))
-    print(boxed(('  %d channels · %d towers · talk anim: %s'):format(#(Config.Channels or {}), towers, anim)))
+    local channels = 0
+    for _ in pairs(Config.Channels or {}) do channels = channels + 1 end
+    print(boxed(('  %d channels · %d towers · talk anim: %s'):format(channels, towers, anim)))
     print(boxed('  ^2Fully started.^7 ' .. TAGLINES[math.random(#TAGLINES)]))
     print(boxed('  ^3Support & updates:^7 ' .. DISCORD .. ' '))
     print(line)

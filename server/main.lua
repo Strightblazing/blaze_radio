@@ -211,24 +211,34 @@ local function canUseChannel(src, ch)
     return Config.JobAllowed(ch, player.PlayerData.job)
 end
 
-local function registerChecks()
-    local count = 0
+-- A check stays registered once added; it reads the live channel list, so a channel that is
+-- unlocked later simply lets everyone in. New locked channels (/radiochannels) get added here.
+local checked = {}
+local function registerChecks(quiet)
+    local count, added = 0, 0
     for ch in pairs(Config.Channels) do
         if Config.IsLocked(ch) then
-            local channel = ch
-            exports['pma-voice']:addChannelCheck(channel, function(source)
-                return canUseChannel(source, channel)
-            end)
             count = count + 1
+            if not checked[ch] then
+                local channel = ch
+                exports['pma-voice']:addChannelCheck(channel, function(source)
+                    return canUseChannel(source, channel)
+                end)
+                checked[ch] = true
+                added = added + 1
+            end
         end
     end
-    print(('[blaze_radio] %d locked channel(s) registered with pma-voice'):format(count))
+    if not quiet or added > 0 then
+        print(('[blaze_radio] %d locked channel(s) registered with pma-voice'):format(count))
+    end
 end
 
 CreateThread(registerChecks)
 
 AddEventHandler('onResourceStart', function(res)
     if res == 'pma-voice' then
+        checked = {}
         SetTimeout(500, registerChecks)
     end
 end)
@@ -249,6 +259,12 @@ end)
 
 AddEventHandler('QBCore:Server:OnJobUpdate', function(src)
     SetTimeout(0, function() recheckAccess(src) end)
+end)
+
+-- /radiochannels changed something: lock new channels, remove anyone who no longer qualifies
+AddEventHandler('blaze_radio:channelsChanged', function()
+    registerChecks(true)
+    for _, p in ipairs(GetPlayers()) do recheckAccess(tonumber(p)) end
 end)
 
 AddEventHandler('qbx_core:server:onSetMetaData', function(key, _, _, src)

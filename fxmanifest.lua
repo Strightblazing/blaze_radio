@@ -11,6 +11,7 @@ repository 'Strightblazing/blaze_radio'
 shared_scripts {
     '@ox_lib/init.lua',
     'config.lua',
+    'shared/channels.lua',
 }
 
 client_scripts {
@@ -27,6 +28,7 @@ client_scripts {
     'client/finder.lua',
     'client/mandown.lua',
     'client/blips.lua',
+    'client/builder.lua',
 }
 
 server_scripts {
@@ -35,6 +37,7 @@ server_scripts {
     'server/main.lua',
     'server/sites.lua',
     'server/scan.lua',
+    'server/builder.lua',
     'server/version.lua',
 }
 

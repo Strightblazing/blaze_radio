@@ -318,6 +318,18 @@ Config.Sabotage = {
     RepairTime = 15000,
 }
 
+-- In-game channel builder (/radiochannels): add, edit and remove channels, who can join or scan them,
+-- default presets per job and which radio each job carries. Saved in the database; config.lua stays as is.
+Config.Builder = {
+    Admin = 'group.admin',   -- ace that may use /radiochannels
+}
+
+-- Default presets (keypad 1-9) per job name or Qbox type, for players who haven't saved their own.
+-- Easier to set in game with /radiochannels > Default presets.
+Config.JobPresets = {
+    -- police = { [1] = 1, [2] = 2, [3] = 5 },
+}
+
 Config.TowerPlacement = {
     Enabled = true,
     Admin = 'group.admin',   -- ace that may use /radiotowers

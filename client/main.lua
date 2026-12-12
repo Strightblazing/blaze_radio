@@ -64,6 +64,14 @@ end
 -- Channel presets: keypad slots 1-9, saved per character in KVP
 ---------------------------------------------------------------------
 local presets, presetsCid = {}, nil -- presets[slot] = channel number
+local usingJobDefaults = false      -- nothing saved yet: showing the job's default presets (/radiochannels)
+
+local function jobDefaults()
+    local pd = exports.qbx_core:GetPlayerData() or {}
+    local out = {}
+    for slot, ch in pairs(Config.PresetsForJob(pd.job) or {}) do out[slot] = ch end
+    return out
+end
 
 local function currentCid()
     local pd = exports.qbx_core:GetPlayerData()
@@ -72,10 +80,15 @@ end
 
 local function loadPresets()
     local cid = currentCid()
-    if cid == presetsCid then return presets end
-    presetsCid, presets = cid, {}
+    if cid == presetsCid and not usingJobDefaults then return presets end
+    presetsCid, presets, usingJobDefaults = cid, {}, false
     if not cid then return presets end
     local raw = GetResourceKvpString('blaze_radio:presets:' .. cid)
+    if not raw then
+        -- never saved any: start from the job's defaults (follows job changes until you save your own)
+        presets, usingJobDefaults = jobDefaults(), true
+        return presets
+    end
     local ok, data = pcall(json.decode, raw or '')
     if ok and type(data) == 'table' then
         for k, v in pairs(data) do
@@ -88,6 +101,7 @@ end
 
 local function savePresets()
     if not presetsCid then return end
+    usingJobDefaults = false
     local out = {}
     for slot, ch in pairs(presets) do out[tostring(slot)] = ch end
     SetResourceKvp('blaze_radio:presets:' .. presetsCid, json.encode(out))
@@ -111,6 +125,17 @@ local function pushPresets()
     NUI.send('presets', list)
 end
 Radio.pushPresets = pushPresets
+
+-- Admin pushed the job's default presets (/radiochannels > Default presets > Send to players now)
+RegisterNetEvent('blaze_radio:client:applyJobPresets', function()
+    loadPresets()
+    local d = jobDefaults()
+    if not next(d) then return end
+    presets = d
+    savePresets()
+    pushPresets()
+    notify('Your radio presets were updated to your job\'s defaults.', 'inform')
+end)
 
 -- Channels saved in presets, in slot order (scan list)
 function Radio.presetChannels()
@@ -663,4 +688,13 @@ CreateThread(function()
     applyVolume()
     -- in case the page loaded before our NUI callbacks were registered
     Radio.onNuiReady()
+end)
+
+---------------------------------------------------------------------
+-- /radiochannels changed something: names, locks, presets and the radio model update live
+---------------------------------------------------------------------
+AddEventHandler('blaze_radio:channelsChanged', function()
+    pushPresets()
+    pushScreen()
+    pushHud()
 end)
