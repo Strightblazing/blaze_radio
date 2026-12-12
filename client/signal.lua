@@ -25,8 +25,13 @@ local function channelIgnoresTowers(ch)
     return cfg and cfg.ignoreTowers == true or false
 end
 
+-- Towers and jammers are cached and rebuilt only when the server changes them
+-- (reading GlobalState unpacks the whole list every time, so the 1 s check never touches it)
+local towerCache, jammerCache
+
 -- Every tower right now: Config.Towers + admin-placed towers + deployed mobile repeaters
 local function allTowers()
+    if towerCache then return towerCache end
     local list = {}
     for i = 1, #Config.Towers do list[#list + 1] = Config.Towers[i] end
     for _, t in ipairs(GlobalState.blazeRadioTowers or {}) do
@@ -35,19 +40,37 @@ local function allTowers()
     for _, r in ipairs(GlobalState.blazeRadioRepeaters or {}) do
         list[#list + 1] = { label = 'Mobile repeater (' .. r.short .. ')', short = r.short, coords = vec3(r.x, r.y, 0.0), range = r.range, mobile = true }
     end
+    towerCache = list
     return list
 end
+
+local function activeJammers()
+    if jammerCache then return jammerCache end
+    local list = {}
+    for _, j in ipairs(GlobalState.blazeRadioJammers or {}) do
+        if j.active then
+            list[#list + 1] = { coords = vec3(j.x, j.y, j.z), radius = j.radius, outer = j.radius + j.fringe }
+        end
+    end
+    jammerCache = list
+    return list
+end
+
+-- the handler runs before GlobalState holds the new value, so drop the cache on the next tick
+local function dropTowers() SetTimeout(0, function() towerCache = nil end) end
+AddStateBagChangeHandler('blazeRadioTowers', 'global', dropTowers)
+AddStateBagChangeHandler('blazeRadioRepeaters', 'global', dropTowers)
+AddStateBagChangeHandler('blazeRadioJammers', 'global', function() SetTimeout(0, function() jammerCache = nil end) end)
 
 -- Jamming at pos: 'jammed' inside an active jammer, 'fringe' just outside it, nil when clear
 local function jamAt(pos)
     if not Config.Jammers.Enabled then return nil end
     local result
-    for _, j in ipairs(GlobalState.blazeRadioJammers or {}) do
-        if j.active then
-            local d = #(pos - vec3(j.x, j.y, j.z))
-            if d <= j.radius then return 'jammed' end
-            if d <= j.radius + j.fringe then result = 'fringe' end
-        end
+    local list = activeJammers()
+    for i = 1, #list do
+        local d = #(pos - list[i].coords)
+        if d <= list[i].radius then return 'jammed' end
+        if d <= list[i].outer then result = 'fringe' end
     end
     return result
 end

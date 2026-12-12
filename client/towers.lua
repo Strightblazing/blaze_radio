@@ -30,8 +30,12 @@ local function spawnTower(t)
     spawned[t.id] = { obj = obj, model = t.model }
 end
 
+local towerList -- cached copy of GlobalState.blazeRadioTowers, refreshed on change
+
 local function streamTowers()
-    local list = GlobalState.blazeRadioTowers or {}
+    if not towerList then towerList = GlobalState.blazeRadioTowers or {} end
+    local list = towerList
+    if #list == 0 and not next(spawned) then return end -- nothing placed: nothing to do
     local pos = GetEntityCoords(cache.ped)
     local keep = {}
     for i = 1, #list do
@@ -56,7 +60,8 @@ if T.Enabled then
             Wait(1500)
         end
     end)
-    AddStateBagChangeHandler('blazeRadioTowers', 'global', function()
+    AddStateBagChangeHandler('blazeRadioTowers', 'global', function(_, _, value)
+        towerList = value or {}
         SetTimeout(0, streamTowers)
     end)
 end
