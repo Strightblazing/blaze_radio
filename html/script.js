@@ -41,6 +41,118 @@ const el = {
     listKey: document.querySelector('[data-key="list"]'),
 };
 
+/* ---------- radio models: where each working part sits on its drawing ----------
+   Rects are [x, y, w, h, radius] in the drawing's units (330 x 870). Written as on the
+   concept boards (X = the radio's left edge there) and shifted by (X - 16, 40). */
+function modelParts(X, p) {
+    const out = {};
+    for (const [k, r] of Object.entries(p)) out[k] = [r[0] - (X - 16), r[1] - 40, r[2], r[3], r[4] || 0];
+    return out;
+}
+function keyGrid(X, x0, y0, dx, dy, w, h, r, lift = 0) {
+    const g = {}, order = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'k10', 'k0', 'k11'];
+    order.forEach((k, i) => { const c = i % 3; g[k] = [X + x0 + c * dx, y0 + Math.floor(i / 3) * dy + (c === 1 ? lift : 0), w, h, r]; });
+    return g;
+}
+const MODELS = {
+    // after the APX 6000: black, horn shoulder, narrow keypad
+    px6: modelParts(150, {
+        screen: [150 + 73, 323, 154, 120], led: [150 + 232, 280, 9, 5],
+        plate: [150 + 72, 742, 156, 22, 2], emer: [150 + 80, 246, 32, 18, 5],
+        chDown: [150 + 128, 206, 22, 50, 6], chUp: [150 + 150, 206, 22, 50, 6],
+        volDown: [150 + 210, 188, 24, 26, 8], volUp: [150 + 234, 188, 24, 26, 8],
+        soft1: [150 + 76, 460, 44, 15, 7], soft2: [150 + 128, 460, 44, 15, 7], soft3: [150 + 180, 460, 44, 15, 7],
+        up: [150 + 138, 482, 24, 16, 6], down: [150 + 138, 526, 24, 16, 6], left: [150 + 120, 500, 16, 24, 6], right: [150 + 164, 500, 16, 24, 6], ok: [150 + 136, 498, 28, 28, 14],
+        x1: [150 + 70, 496, 34, 32, 10], x2: [150 + 196, 496, 34, 32, 10],
+        ...keyGrid(150, 76, 554, 51, 34, 46, 27, 13),
+    }),
+    // after the XL-200P: yellow, antenna right, black keypad panel
+    xg200: modelParts(140, {
+        screen: [140 + 66, 378, 184, 128], led: [140 + 200, 264, 9, 5],
+        plate: [140 + 96, 852, 122, 18, 2], emer: [140 + 182, 232, 32, 22, 6],
+        chDown: [140 + 50, 204, 27, 34, 8], chUp: [140 + 77, 204, 27, 34, 8],
+        volDown: [140 + 124, 214, 20, 24, 6], volUp: [140 + 144, 214, 20, 24, 6],
+        soft1: [140 + 82, 536, 44, 13, 6], soft2: [140 + 134, 536, 44, 13, 6], soft3: [140 + 186, 536, 44, 13, 6],
+        up: [140 + 146, 556, 24, 12, 6], down: [140 + 146, 592, 24, 12, 6], left: [140 + 120, 572, 20, 16, 6], right: [140 + 176, 572, 20, 16, 6], ok: [140 + 142, 570, 32, 20, 10],
+        x1: [140 + 64, 558, 44, 20, 10], x2: [140 + 208, 558, 44, 20, 10], x3: [140 + 64, 584, 44, 20, 10], x4: [140 + 208, 584, 44, 20, 10],
+        ...keyGrid(140, 76, 616, 56, 34, 50, 26, 13, 5),
+    }),
+    // after the APX 8000XE: lime, black cap, glove knobs
+    px8: modelParts(145, {
+        screen: [145 + 66, 388, 174, 134], led: [145 + 250, 262, 9, 5],
+        plate: [145 + 72, 826, 162, 24, 2], emer: [145 + 74, 228, 40, 28, 7],
+        chDown: [145 + 120, 194, 32, 56, 8], chUp: [145 + 152, 194, 32, 56, 8],
+        volDown: [145 + 200, 208, 30, 44, 10], volUp: [145 + 230, 208, 30, 44, 10],
+        soft1: [145 + 70, 542, 50, 20, 8], soft2: [145 + 128, 542, 50, 20, 8], soft3: [145 + 186, 542, 50, 20, 8],
+        up: [145 + 141, 574, 24, 14, 6], down: [145 + 141, 608, 24, 14, 6], left: [145 + 106, 588, 22, 20, 6], right: [145 + 178, 588, 22, 20, 6], ok: [145 + 139, 584, 28, 28, 14],
+        x1: [145 + 60, 576, 36, 44, 10], x2: [145 + 210, 576, 36, 44, 10],
+        ...keyGrid(145, 68, 636, 58, 34, 54, 27, 9),
+    }),
+};
+
+let currentModel = null;
+function setModel(name) {
+    if (!MODELS[name]) name = 'px6';
+    if (name === currentModel) return;
+    currentModel = name;
+    const parts = MODELS[name];
+    el.radio.classList.remove('model-px6', 'model-xg200', 'model-px8');
+    el.radio.classList.add('model-' + name);
+    $('housing').src = `housings/${name}.svg`;
+    el.radio.querySelectorAll('[data-part]').forEach((node) => {
+        const r = parts[node.dataset.part];
+        node.classList.toggle('off', !r);
+        if (!r) return;
+        node.style.left = `${r[0]}px`; node.style.top = `${r[1]}px`;
+        node.style.width = `${r[2]}px`; node.style.height = `${r[3]}px`;
+        node.style.borderRadius = `${r[4]}px`;
+    });
+    // the screen is laid out at 266 px wide; scale it into this model's window
+    const sc = parts.screen[2] / 266;
+    el.tft.style.transform = `scale(${sc})`;
+    el.tft.style.height = `${parts.screen[3] / sc}px`;
+    const pl = parts.plate;
+    el.plateAgency.parentNode.style.fontSize = `${Math.round(pl[3] * 0.62)}px`;
+}
+setModel('px6');
+
+/* ---------- power-on boot screen ---------- */
+const MODEL_NAMES = { px6: 'PX-6', xg200: 'XG-200', px8: 'PX-8 XE' };
+let bootTimers = [];
+let wasPowered = false;
+function playBoot() {
+    if (cfg.bootSound === false) return;
+    try {
+        const a = new Audio('sounds/boot.wav');
+        a.volume = Math.max(0, Math.min(1, (Number(cfg.clickVolume) || 0.15) * 2));
+        a.play().catch(() => {});
+    } catch (e) { /* ignore */ }
+}
+function runBoot() {
+    if (cfg.boot === false) return;
+    const box = $('boot'), fill = $('boot-fill'), msg = $('boot-msg');
+    bootTimers.forEach(clearTimeout);
+    bootTimers = [];
+    $('boot-model').textContent = MODEL_NAMES[currentModel] || 'PX-6';
+    box.classList.remove('hidden', 'show', 'fade');
+    fill.style.width = '0%';
+    msg.textContent = '';
+    const at = (ms, fn) => bootTimers.push(setTimeout(fn, ms));
+    at(120, () => { box.classList.add('show'); playBoot(); });
+    at(450, () => { fill.style.width = '30%'; msg.textContent = 'Self test'; });
+    at(800, () => { fill.style.width = '62%'; msg.textContent = 'Loading zones'; });
+    at(1150, () => { fill.style.width = '88%'; msg.textContent = ui.screen.encrypted ? 'Keys loaded' : 'Affiliating'; });
+    at(1450, () => { fill.style.width = '100%'; msg.textContent = 'Ready'; });
+    at(1700, () => box.classList.add('fade'));
+    at(1950, () => box.classList.add('hidden'));
+}
+// boot when the radio goes from no channel to a channel (power on)
+function checkBoot() {
+    const powered = !!(ui.screen && ui.screen.power);
+    if (powered && !wasPowered && !ui.layoutMode) runBoot();
+    wasPowered = powered;
+}
+
 function post(name, data = {}) {
     return fetch(`https://${RES}/${name}`, {
         method: 'POST',
@@ -75,6 +187,7 @@ function memberById(id) {
 
 /* ---------- color screen ---------- */
 function renderScreen() {
+    setModel(ui.screen && ui.screen.model);
     const s = ui.screen;
     const on = !!s.power || ui.entry !== null;
     el.tft.classList.toggle('off', !on);
@@ -280,7 +393,7 @@ function updateStatic() {
 /* ---------- menu ---------- */
 let menuView = 'home';
 let menuSel = 0;
-const viewItems = () => [...el.menu.querySelectorAll(`[data-view="${menuView}"] .menu-item`)];
+const viewItems = () => [...el.menu.querySelectorAll(`[data-view="${menuView}"] .menu-item:not(.hidden)`)];
 const homeItems = viewItems;
 
 function renderMenuSel() {
@@ -433,6 +546,7 @@ function menuAction(btn) {
         case 'back': closeMenu(); break;
         case 'power': post('powerOff'); closeMenu(); break;
         case 'layout': closeMenu(); post('layout'); break;
+        case 'talkStyle': closeMenu(); post('talkStyle'); break;
         case 'scan': post('scanToggle'); closeMenu(); break;
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
@@ -523,6 +637,8 @@ function pressKey(key) {
         case 'menu': ui.menuOpen ? closeMenu() : openMenu(); break;
         case 'ok': submitEntry(); break;
         case 'emergency': post('emergency'); break;
+        case 'scan': post('scanToggle'); break;
+        case 'home': if (ui.menuOpen) closeMenu(); else cancelEntry(); break;
     }
 }
 
@@ -676,6 +792,7 @@ function openRadio(screen) {
     if (screen) ui.screen = screen;
     ui.open = true;
     renderScreen();
+    checkBoot();
     el.radio.classList.add('open');
     applyScale();
 }
@@ -736,6 +853,7 @@ window.addEventListener('message', (event) => {
             Object.assign(cfg, data || {});
             el.inNick.maxLength = cfg.maxNickname;
             el.inChannel.placeholder = `${cfg.minChannel}-${cfg.maxChannel}`;
+            $('menu-talk').classList.toggle('hidden', !cfg.talkAnim);
             if (cfg.layout && typeof cfg.layout === 'object') {
                 ui.layout = { radio: cfg.layout.radio || null, hud: cfg.layout.hud || null };
             }
@@ -775,6 +893,7 @@ window.addEventListener('message', (event) => {
         case 'screen':
             ui.screen = data;
             renderScreen();
+            checkBoot();
             updateStatic();
             break;
         case 'hud': {

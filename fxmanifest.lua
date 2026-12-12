@@ -20,6 +20,7 @@ client_scripts {
     'client/jammer.lua',
     'client/towers.lua',
     'client/scan.lua',
+    'client/anim.lua',
 }
 
 server_scripts {
@@ -36,6 +37,7 @@ files {
     'html/style.css',
     'html/script.js',
     'html/sounds/*.wav',
+    'html/housings/*.svg',
 }
 
 dependencies {

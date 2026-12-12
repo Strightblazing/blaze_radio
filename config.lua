@@ -31,8 +31,64 @@ Config.MaxHudRows = 10
 -- Click sound volume for the handheld keys (0.0 - 1.0)
 Config.ClickVolume = 0.15
 
--- Handheld size on screen at 1080p (1.0 = 372 x 1170 px design size). It scales with screen height.
+-- Handheld size on screen at 1080p (1.0 = about 480 x 1260 px). It scales with screen height.
 Config.RadioScale = 0.5
+
+-- Which radio each job carries, by job name (or Qbox job type). Everyone else gets Default.
+--   'px6'   = black, full keypad (after the APX 6000)
+--   'xg200' = yellow, antenna on the right (after the XL-200P)
+--   'px8'   = lime, black rubber top, glove knobs (after the APX 8000XE)
+Config.RadioModels = {
+    Default = 'px6',
+    Jobs = {
+        police = 'px6',
+        bcso = 'px6',
+        sasp = 'px6',
+        leo = 'px6',
+        ambulance = 'xg200',
+        ems = 'xg200',
+        firefighter = 'px8',
+        fire = 'px8',
+    },
+}
+
+-- Power-on screen (logo, loading bar, self test) when the radio joins a channel from off
+Config.Boot = {
+    Enabled = true,
+    Sound = true, -- short two-tone chirp, at twice Config.ClickVolume
+}
+
+-- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).
+-- Uses Pazeee_NewRadioEmotes when that resource is started; otherwise the GTA handheld radio prop.
+Config.TalkAnim = {
+    Enabled = true,
+    Pazeee = true,           -- use Pazeee_NewRadioEmotes if it is running
+    Default = 'pradioa',     -- style for players who never picked one (/radioanim to pick)
+    -- Fallback when Pazeee is off or missing: hold the GTA radio prop up to the mouth
+    Fallback = {
+        dict = 'cellphone@', anim = 'cellphone_text_read_base',
+        prop = 'prop_cs_hand_radio', bone = 28422,
+        pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0),
+    },
+}
+
+-- Pazeee_NewRadioEmotes styles (dict, clip, label, prop bone + placement or nil for no prop)
+Config.PazeeeStyles = {
+    { id = 'pradioa', label = 'Handheld, right front', dict = 'pazeee@radioa@animations', clip = 'pazeee@radioa@clip', bone = 57005, pos = vec3(0.160, 0.060, -0.010), rot = vec3(-119.52, -157.824, 46.041) },
+    { id = 'pradiob', label = 'Handheld, left front', dict = 'pazeee@radiob@animations', clip = 'pazeee@radiob@clip', bone = 18905, pos = vec3(0.141, 0.066, 0.0110), rot = vec3(-120.8, -33.752, -32.259) },
+    { id = 'pradioc', label = 'Handheld, right side', dict = 'pazeee@radioc@animations', clip = 'pazeee@radioc@clip', bone = 57005, pos = vec3(0.160, 0.060, 0.0), rot = vec3(-119.52, -157.824, 46.041) },
+    { id = 'pradiod', label = 'Handheld, left side', dict = 'pazeee@radiod@animations', clip = 'pazeee@radiod@clip', bone = 18905, pos = vec3(0.154, 0.067, 0.010), rot = vec3(-120.8, -33.752, -32.259) },
+    { id = 'pradioe', label = 'Handheld, right cover', dict = 'pazeee@radioe@animations', clip = 'pazeee@radioe@clip', bone = 57005, pos = vec3(0.160, 0.060, 0.0), rot = vec3(-119.52, -157.824, 46.041) },
+    { id = 'pradiof', label = 'Handheld, left cover', dict = 'pazeee@radiof@animations', clip = 'pazeee@radiof@clip', bone = 18905, pos = vec3(0.154, 0.067, 0.010), rot = vec3(-120.8, -33.752, -32.259) },
+    { id = 'pradiop', label = 'Handheld, float left', dict = 'pazeee@radiop@animations', clip = 'pazeee@radiop@clip', bone = 60309, pos = vec3(0.120, 0.050, 0.190), rot = vec3(-59.618, -30.381, -72.701) },
+    { id = 'pradiog', label = 'Shoulder mic, right', dict = 'pazeee@radiog@animations', clip = 'pazeee@radiog@clip' },
+    { id = 'pradioh', label = 'Shoulder mic, left', dict = 'pazeee@radioh@animations', clip = 'pazeee@radioh@clip' },
+    { id = 'pradiok', label = 'Chest mic, right', dict = 'pazeee@radiok@animations', clip = 'pazeee@radiok@clip' },
+    { id = 'pradiol', label = 'Chest mic, left', dict = 'pazeee@radiol@animations', clip = 'pazeee@radiol@clip' },
+    { id = 'pradiom', label = 'Earpiece, right', dict = 'pazeee@radiom@animations', clip = 'pazeee@radiom@clip' },
+    { id = 'pradion', label = 'Earpiece, left', dict = 'pazeee@radion@animations', clip = 'pazeee@radion@clip' },
+    { id = 'pradioo', label = 'Watch, left', dict = 'pazeee@radioo@animations', clip = 'pazeee@radioo@clip' },
+}
 
 -- Agency printed on the radio's asset tag, by job name (or Qbox job type). Anyone else gets a personal radio tag.
 Config.AgencyTags = {

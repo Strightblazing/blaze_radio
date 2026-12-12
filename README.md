@@ -1,10 +1,13 @@
 # blaze_radio
 
-A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the **CellTowa PX-7**, a lore-style handheld with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
+A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry a CellTowa handheld (the black **PX-6**, the yellow **XG-200** or the lime **PX-8 XE**, picked by job), a lore-style radio with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
 
 Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
 ## Features
+- Three handhelds that share one screen and one set of controls: PX-6 (black, full keypad), XG-200 (yellow, antenna on the right) and PX-8 XE (lime, glove knobs). `Config.RadioModels` picks one per job.
+- Power-on boot screen with a short chirp when the radio joins a channel from off.
+- Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
@@ -60,8 +63,12 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | **Hold 1–9** (keypad or number keys) | Save the current channel as a preset in that slot (a green dot marks saved keys) |
 | **Tap 1–9** | Jump to that preset. On an empty key, it starts typing a channel instead |
 | **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. Start with **#** to type a channel that begins with a saved key. **✱** is the decimal point (# 3 ✱ 5 # = CH 3.5) |
-| **MENU** | Presets (jump or clear), channel, nickname, move / resize, or power off. ▲ / ▼ and **OK** move through it |
-| **LIST** | Show or hide the member list on the HUD |
+| **MENU** | Presets (jump or clear), scan, channel, nickname, talk style, move / resize, or power off. ▲ / ▼ and **OK** move through it |
+| Left softkey (•) | Show or hide the member list on the HUD |
+| Middle softkey (••) | Scan on or off |
+| Right softkey (•••) | MENU |
+| Side keys by the 4-way (○ / ● …) | Home (closes the menu or clears typing), scan, list, menu, depending on the model |
+| `/radioanim` (or MENU > Talk style) | Pick your talking animation (saved on your PC) |
 | Orange top button | Emergency button (coming in a later version) |
 | `/radioscan` (or MENU > Scan) | Turn scan on or off (saved). Scans your presets |
 | `/radiohud` | Show or hide the HUD (saved) |
@@ -79,6 +86,9 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
 - `Config.TowerPlacement`: admin ace, default range, prop draw distance and the prop list in the picker (any GTA model name also works).
 - `Config.AgencyTags`: the agency printed on the radio's battery ID plate, by job.
+- `Config.RadioModels`: which handheld each job carries (`px6`, `xg200`, `px8`), plus the default.
+- `Config.Boot`: the power-on screen and its chirp, each on or off.
+- `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, and the GTA-prop fallback. `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 
 ## License

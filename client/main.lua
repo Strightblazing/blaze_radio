@@ -50,6 +50,14 @@ local function agencyTag()
     return Config.AgencyTags[job.name] or (job.type and Config.AgencyTags[job.type]) or nil
 end
 
+-- Which handheld this player carries (Config.RadioModels)
+local function radioModel()
+    local pd = exports.qbx_core:GetPlayerData() or {}
+    local job = pd.job or {}
+    local list = Config.RadioModels and Config.RadioModels.Jobs or {}
+    return list[job.name] or (job.type and list[job.type]) or (Config.RadioModels and Config.RadioModels.Default) or 'px6'
+end
+
 ---------------------------------------------------------------------
 -- Channel presets: keypad slots 1-9, saved per character in KVP
 ---------------------------------------------------------------------
@@ -132,6 +140,7 @@ local function screenData()
         plateAgency = agency or 'CELLTOWA',
         plateUnit = agency and cs or '',
         preset = presetFor(ch),
+        model = radioModel(),
     }
 end
 
@@ -417,6 +426,9 @@ function Radio.onNuiReady()
         maxChannel = Config.MaxChannel,
         staticVolume = Config.Signal.StaticVolume,
         scale = Config.RadioScale,
+        boot = Config.Boot == nil or Config.Boot.Enabled ~= false,
+        bootSound = Config.Boot == nil or Config.Boot.Sound ~= false,
+        talkAnim = Config.TalkAnim ~= nil and Config.TalkAnim.Enabled == true,
         layout = loadLayout(),
     })
     pushScreen()
