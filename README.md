@@ -149,5 +149,11 @@ test log with `/radiolog`.
 
 On start the console shows the Blaze Scriptworks banner and checks GitHub for a newer release (`Config.VersionCheck`).
 
+## Credits
+- **Made by S. Blaze ([Blaze Scriptworks](https://github.com/Strightblazing)).** Code, the screen, the TX-9 design and the flame logo. (CellTowa is the in-game phone carrier from GTA V.)
+- **Radio case image:** from [mm_radio](https://github.com/SOH69/mm_radio) by Master Mind, GPL-3.0 (`html/housings/case.webp`). Thank you!
+- **Built on:** [pma-voice](https://github.com/AvarianKnight/pma-voice) (voice and radio audio), [ox_lib](https://github.com/overextended/ox_lib) (notifications, menus, callbacks), [Qbox](https://github.com/Qbox-project/qbx_core) and [ox_inventory](https://github.com/overextended/ox_inventory).
+- **Optional:** [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) for the talking animations.
+
 ## License
 GPL-3.0. See [LICENSE](LICENSE).
