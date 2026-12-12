@@ -141,12 +141,41 @@ function buildCase() {
         const sg = src.getContext('2d');
         sg.drawImage(logo, SX, SY, SW, SH, 0, 0, SW, SH);
         const sd = sg.getImageData(0, 0, SW, SH).data;
+        // keep only the big pieces (the flame, < / >): the badge frame's corner bits get dropped
+        const keepBig = (alpha) => {
+            const N = SW * SH, lab = new Int32Array(N), keep = new Uint8Array(N);
+            for (let s0 = 0; s0 < N; s0++) {
+                if (alpha[s0] <= 40 || lab[s0]) continue;
+                const list = [s0], st = [s0]; lab[s0] = 1;
+                while (st.length) {
+                    const p = st.pop(), x = p % SW;
+                    for (const q of [x > 0 ? p - 1 : -1, x < SW - 1 ? p + 1 : -1, p - SW, p + SW]) {
+                        if (q >= 0 && q < N && alpha[q] > 40 && !lab[q]) { lab[q] = 1; st.push(q); list.push(q); }
+                    }
+                }
+                if (list.length >= 4000) for (const p of list) keep[p] = 1;
+            }
+            // soft edge pixels survive only next to a kept piece
+            const near = new Uint8Array(N);
+            for (let p = 0; p < N; p++) {
+                if (!keep[p]) continue;
+                const x = p % SW, y = (p / SW) | 0;
+                for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+                    const xx = x + dx, yy = y + dy;
+                    if (xx >= 0 && yy >= 0 && xx < SW && yy < SH) near[yy * SW + xx] = 1;
+                }
+            }
+            for (let p = 0; p < N; p++) if (!near[p]) alpha[p] = 0;
+            return alpha;
+        };
         const mask = (pick) => {
             const m = document.createElement('canvas'); m.width = SW; m.height = SH;
             const mg = m.getContext('2d'); const out = mg.createImageData(SW, SH);
+            const alpha = new Float32Array(SW * SH);
+            for (let i = 0; i < sd.length; i += 4) alpha[i / 4] = pick(sd[i], sd[i + 1], sd[i + 2]) * sd[i + 3];
+            keepBig(alpha);
             for (let i = 0; i < sd.length; i += 4) {
-                const a = pick(sd[i], sd[i + 1], sd[i + 2]) * sd[i + 3];
-                out.data[i] = out.data[i + 1] = out.data[i + 2] = 255; out.data[i + 3] = a;
+                out.data[i] = out.data[i + 1] = out.data[i + 2] = 255; out.data[i + 3] = alpha[i / 4];
             }
             mg.putImageData(out, 0, 0);
             return m;
@@ -163,6 +192,14 @@ function buildCase() {
             return t;
         };
         const flameM = mask(flame), codeM = mask(code);
+        // full-colour logo for the boot screen: the badge's own colours, cut out with the same clean mask
+        const logoC = document.createElement('canvas'); logoC.width = SW; logoC.height = SH;
+        const lg = logoC.getContext('2d');
+        lg.drawImage(src, 0, 0);
+        lg.globalCompositeOperation = 'destination-in';
+        lg.drawImage(flameM, 0, 0);
+        const bootMark = document.getElementById('boot-mark');
+        if (bootMark) bootMark.src = logoC.toDataURL('image/png');
         const mh = r * 1.62, mw = mh * SW / SH, mx = cx - mw / 2, my = cy - mh / 2 - 0.5;
         g.imageSmoothingQuality = 'high';
         g.drawImage(tinted(flameM, 'rgba(0,0,0,.55)'), mx, my + 1.2, mw, mh);      // shadow below
@@ -236,6 +273,7 @@ function playBoot() {
 }
 function runBoot() {
     if (cfg.boot === false) return;
+    if (!caseUrl) buildCase();
     const box = $('boot'), fill = $('boot-fill'), msg = $('boot-msg');
     bootTimers.forEach(clearTimeout);
     bootTimers = [];
@@ -244,13 +282,17 @@ function runBoot() {
     fill.style.width = '0%';
     msg.textContent = '';
     const at = (ms, fn) => bootTimers.push(setTimeout(fn, ms));
-    at(120, () => { box.classList.add('show'); playBoot(); });
-    at(450, () => { fill.style.width = '30%'; msg.textContent = 'Self test'; });
-    at(800, () => { fill.style.width = '62%'; msg.textContent = 'Loading zones'; });
-    at(1150, () => { fill.style.width = '88%'; msg.textContent = ui.screen.encrypted ? 'Keys loaded' : 'Affiliating'; });
-    at(1450, () => { fill.style.width = '100%'; msg.textContent = 'Ready'; });
-    at(1700, () => box.classList.add('fade'));
-    at(1950, () => box.classList.add('hidden'));
+    box.classList.remove('brand', 'brand-out');
+    // 1) Blaze Scriptworks flame lights up, 2) CellTowa self test
+    at(80, () => { box.classList.add('brand'); playBoot(); });
+    at(1250, () => box.classList.add('brand-out'));
+    at(1500, () => { box.classList.remove('brand', 'brand-out'); box.classList.add('show'); });
+    at(1750, () => { fill.style.width = '30%'; msg.textContent = 'Self test'; });
+    at(2050, () => { fill.style.width = '62%'; msg.textContent = 'Loading zones'; });
+    at(2350, () => { fill.style.width = '88%'; msg.textContent = ui.screen.encrypted ? 'Keys loaded' : 'Affiliating'; });
+    at(2600, () => { fill.style.width = '100%'; msg.textContent = 'Ready'; });
+    at(2850, () => box.classList.add('fade'));
+    at(3100, () => box.classList.add('hidden'));
 }
 // boot when the radio goes from no channel to a channel (power on)
 function checkBoot() {
