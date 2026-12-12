@@ -49,7 +49,7 @@ const TOUCH = {
     screen: [64, 391, 201, 366, 6], led: [226, 344, 9, 5, 3],
     chDown: [143, 205, 21, 90, 8], chUp: [164, 205, 22, 90, 8],
     volDown: [263, 246, 26, 56, 8], volUp: [289, 246, 27, 56, 8],
-    emer: [206, 290, 44, 15, 4], // orange button on the top, between the knobs
+    emer: [205, 282, 30, 18, 5], // over the orange button painted on top of the case (EMER)
     soft1: [64, 725, 67, 26, 4], soft2: [131, 725, 67, 26, 4], soft3: [198, 725, 67, 26, 4],
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
@@ -57,6 +57,54 @@ const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
 // The case's round emblem gets the Blaze Scriptworks flame </> pressed into it, in the case's own colour
 const loadImg = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 let caseUrl = null, casePromise = null;
+
+// The orange emergency button, painted into the case on the top between the knobs so it is lit like
+// the real knobs (front-left light), sits in a dark socket and carries the same grain as the case.
+const EMER = { x: 292, y: 336, r: 19, h: 13 }; // socket centre on the top surface, cap half-width and height (case px)
+function paintEmergency(g) {
+    const { x, y, r, h } = EMER;
+    const ell = (cx, cy, rx, ry) => { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
+    g.save();
+    // contact shadow + dark socket the cap sits in
+    g.filter = 'blur(2px)'; g.fillStyle = 'rgba(0,0,0,.55)'; ell(x + 1, y + 1.5, r + 8, 6.5); g.fill(); g.filter = 'none';
+    g.fillStyle = '#141516'; ell(x, y, r + 5, 5.5); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r + 5, 5.5, 0, Math.PI, Math.PI * 2); g.stroke();
+    // cap side: a short cylinder, shaded across like the knobs
+    const side = g.createLinearGradient(x - r, 0, x + r, 0);
+    side.addColorStop(0, '#4a1b00'); side.addColorStop(0.12, '#9c4100'); side.addColorStop(0.33, '#f58a2a');
+    side.addColorStop(0.5, '#e57612'); side.addColorStop(0.82, '#a94b00'); side.addColorStop(1, '#3d1600');
+    g.fillStyle = side;
+    g.beginPath();
+    g.moveTo(x - r, y - h);
+    g.lineTo(x - r, y);
+    g.ellipse(x, y, r, 4.2, 0, Math.PI, 0, true);
+    g.lineTo(x + r, y - h);
+    g.closePath();
+    g.fill();
+    // soft dark band where the cap meets the socket
+    const foot = g.createLinearGradient(0, y - 4, 0, y + 4);
+    foot.addColorStop(0, 'rgba(0,0,0,0)'); foot.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = foot; g.beginPath(); g.ellipse(x, y, r, 4.2, 0, 0, Math.PI); g.lineTo(x - r, y - 4); g.lineTo(x + r, y - 4); g.fill();
+    // top face: slightly domed, lighter toward the front-left
+    const top = g.createRadialGradient(x - r * 0.35, y - h - 1.5, 1, x, y - h, r);
+    top.addColorStop(0, '#ffb466'); top.addColorStop(0.55, '#f7891f'); top.addColorStop(1, '#c35a00');
+    g.fillStyle = top; ell(x, y - h, r, 4.2); g.fill();
+    g.strokeStyle = 'rgba(70,25,0,.55)'; g.lineWidth = 0.8; ell(x, y - h, r - 0.4, 3.9); g.stroke();
+    g.strokeStyle = 'rgba(255,220,170,.35)'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(x, y - h, r - 1.2, 3.4, 0, Math.PI * 1.05, Math.PI * 1.65); g.stroke();
+    g.restore();
+    // matte grain like the case
+    const bx = x - r - 6, by = y - h - 6, bw = (r + 6) * 2, bh = h + 14;
+    const im = g.getImageData(bx, by, bw, bh), p = im.data;
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < p.length; i += 4) {
+        if (p[i] > p[i + 2] + 40) { // orange pixels only
+            const n = (rnd() - 0.5) * 14;
+            p[i] = Math.max(0, Math.min(255, p[i] + n)); p[i + 1] = Math.max(0, Math.min(255, p[i + 1] + n * 0.7)); p[i + 2] = Math.max(0, Math.min(255, p[i + 2] + n * 0.4));
+        }
+    }
+    g.putImageData(im, bx, by);
+}
 function buildCase() {
     if (casePromise) return casePromise;
     casePromise = Promise.all([loadImg('housings/case.webp'), loadImg('housings/blaze-mark.webp')]).then(([img, logo]) => {
@@ -114,6 +162,7 @@ function buildCase() {
         g.drawImage(tinted(flameM, 'rgba(255,255,255,.28)'), mx, my - 0.8, mw, mh); // light on top
         g.drawImage(tinted(flameM, grey(face + 24)), mx, my, mw, mh);              // raised flame
         g.drawImage(tinted(codeM, grey(face - 22)), mx, my, mw, mh);               // code cut in
+        paintEmergency(g);
         caseUrl = c.toDataURL('image/png');
         return caseUrl;
     }).catch(() => { caseUrl = 'housings/case.webp'; return caseUrl; });
