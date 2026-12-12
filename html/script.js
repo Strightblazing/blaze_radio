@@ -302,6 +302,11 @@ function runBoot() {
     fill.style.width = '0%';
     msg.textContent = '';
     const at = (ms, fn) => bootTimers.push(setTimeout(fn, ms));
+    // LED: a quick rainbow sweep while the radio powers up, then back to its normal state
+    ui.ledBoot = true;
+    if (el.led) { el.led.classList.remove('boot'); void el.led.offsetWidth; }
+    renderLed();
+    at(1500, () => { ui.ledBoot = false; renderLed(); });
     box.classList.remove('brand', 'brand-out');
     // 1) Blaze Scriptworks flame lights up, 2) CellTowa self test
     syncScreenKeys();
@@ -592,9 +597,10 @@ function renderScreen() {
    red = you transmit · flashing red/orange = emergency · green = someone talks on your channel
    blinking green = someone talks on a scanned channel · amber breathing = charging · green (dim) = charged
    fast red blink = critical battery · amber blink = low battery · slow green blink = on, idle · dark = off */
-const LED_STATES = ['tx', 'rx', 'scan', 'emer', 'charging', 'charged', 'critical', 'low', 'idle'];
+const LED_STATES = ['boot', 'tx', 'rx', 'scan', 'emer', 'charging', 'charged', 'critical', 'low', 'idle'];
 function ledState() {
     const s = ui.screen, b = ui.battery || {}, selfId = ui.hud.selfId;
+    if (ui.ledBoot) return 'boot'; // power-on: one rainbow sweep
     if (!s.power || s.batteryDead) return '';
     const live = !ui.signal.cutOff;
     if (live && ui.talking.has(selfId)) return 'tx';
