@@ -536,15 +536,22 @@ function renderTouchMembers() {
     tMcount.textContent = h.channel ? String(members.length) : '';
     if (!h.channel) { tMlist.innerHTML = '<li class="t-empty">Not on a channel</li>'; return; }
     if (!members.length) { tMlist.innerHTML = '<li class="t-empty">Nobody else yet</li>'; return; }
-    let rows = [...members].sort((a, b) => (ui.talking.has(b.id) - ui.talking.has(a.id)) || ((a.id === h.selfId) - (b.id === h.selfId)));
-    // whole rows only, the rest becomes "+N more" (22 px a row)
-    const fit = tMlist.clientHeight ? Math.max(1, Math.floor(tMlist.clientHeight / 22)) : rows.length;
-    let more = 0;
-    if (rows.length > fit) { more = rows.length - (fit - 1); rows = rows.slice(0, fit - 1); }
+    // talkers first, you last; everyone is listed and the list scrolls (wheel or scrollbar), a row at a time
+    const rows = [...members].sort((a, b) => (ui.talking.has(b.id) - ui.talking.has(a.id)) || ((a.id === h.selfId) - (b.id === h.selfId)));
+    const keep = tMlist.scrollTop; // a talker changing doesn't throw you back to the top
     tMlist.innerHTML = rows.map((m) => {
         const self = m.id === h.selfId;
         return `<li class="t-m${ui.talking.has(m.id) ? ' talking' : ''}${self ? ' self' : ''}"><span class="dot"></span><span class="t-mn">${self ? 'You' : esc(m.name)}</span><span class="t-mc">${esc(m.callsign)}</span></li>`;
-    }).join('') + (more ? `<li class="t-empty">+${more} more</li>` : '');
+    }).join('');
+    tMlist.scrollTop = keep;
+    updateListFade();
+}
+
+// "more below / above" shading on the member list
+function updateListFade() {
+    const box = tMlist.parentElement;
+    box.classList.toggle('more-below', tMlist.scrollTop + tMlist.clientHeight < tMlist.scrollHeight - 2);
+    box.classList.toggle('more-above', tMlist.scrollTop > 2);
 }
 
 function renderHud() {
@@ -951,6 +958,14 @@ document.querySelectorAll('[data-key]').forEach((btn) => {
         click(); pressKey(btn.dataset.key);
     });
 });
+
+/* ---------- member list: one row per wheel notch ---------- */
+tMlist.addEventListener('wheel', (e) => {
+    if (tMlist.scrollHeight <= tMlist.clientHeight) return;
+    e.preventDefault();
+    tMlist.scrollTop += (e.deltaY > 0 ? 1 : -1) * 22;
+}, { passive: false });
+tMlist.addEventListener('scroll', updateListFade);
 
 /* ---------- knobs: turn with the mouse wheel or by dragging up / down (or click a side) ----------
    CH = channel selector. VOL = on / off / volume: down past 1 clicks the radio off, up while off turns it on. */
