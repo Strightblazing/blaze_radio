@@ -2,7 +2,7 @@
 
 A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the **CellTowa PX-7**, a lore-style handheld with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
 
-Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
+Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
 ## Features
 - Channels 1 to 500, with decimals allowed (for example 3.5).
