@@ -162,6 +162,12 @@ function Radio.isCutOff()
     return sig.cutOff
 end
 
+-- Your bars right now (4 when coverage is off)
+function Radio.signalBars()
+    if not S.Enabled then return 4 end
+    return sig.bars
+end
+
 -- Static level (0-1) for a talker: the weaker of your link and theirs
 function Radio.staticFor(src)
     if not S.Enabled then return 0 end

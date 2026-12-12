@@ -26,6 +26,8 @@ const ui = {
     scan: { on: false, channels: [] },
     scanTalkers: new Map(), // id -> { channel, label, name, callsign, static }
     layout: { radio: null, hud: null }, // { x, y } as fractions of the screen, s = size multiplier
+    battery: { enabled: false, level: 100, charging: false },
+    emergency: null, // { text, channel, until }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -158,6 +160,41 @@ function post(name, data = {}) {
     }).catch(() => {});
 }
 
+/* ---------- radio tones (talk permit, busy, low battery, emergency) ---------- */
+function tone(kind) {
+    const t = cfg.tones || {};
+    try {
+        const a = new Audio(`sounds/${kind}.wav`);
+        const v = Number(t.Volume) || 0.25;
+        a.volume = Math.max(0, Math.min(1, kind === 'emergency' ? v * 1.4 : v));
+        a.play().catch(() => {});
+    } catch (e) { /* ignore */ }
+}
+
+/* ---------- battery on the status bar ---------- */
+function renderBattery() {
+    const b = ui.battery;
+    const pct = $('st-batt-pct'), fill = $('st-batt-fill'), chg = $('st-batt-chg');
+    pct.classList.toggle('hidden', !b.enabled);
+    chg.classList.toggle('hidden', !(b.enabled && b.charging));
+    if (!b.enabled) { fill.setAttribute('width', '12'); fill.setAttribute('fill', '#7fe0b0'); return; }
+    const lvl = Math.max(0, Math.min(100, Number(b.level) || 0));
+    pct.textContent = `${lvl}%`;
+    pct.classList.toggle('low', lvl <= 15 && lvl > 5);
+    pct.classList.toggle('crit', lvl <= 5);
+    fill.setAttribute('width', String(Math.max(0.5, 12 * lvl / 100)));
+    fill.setAttribute('fill', b.charging ? '#6fc3ff' : lvl <= 5 ? '#ef5a5a' : lvl <= 15 ? '#f1c25b' : '#7fe0b0');
+}
+
+let emergencyTimer = null;
+function showEmergency(data) {
+    ui.emergency = { text: data.text || 'Emergency', channel: data.channel, until: Date.now() + (Number(data.duration) || 60) * 1000 };
+    if (data.tone !== false) tone('emergency');
+    clearTimeout(emergencyTimer);
+    emergencyTimer = setTimeout(() => { ui.emergency = null; renderRx(); }, (Number(data.duration) || 60) * 1000 + 50);
+    renderRx();
+}
+
 /* ---------- click sound ---------- */
 const clickSrc = 'sounds/click.wav';
 function click() {
@@ -186,11 +223,11 @@ function memberById(id) {
 function renderScreen() {
     setModel(ui.screen && ui.screen.model);
     const s = ui.screen;
-    const on = !!s.power || ui.entry !== null;
+    const on = !!s.power || ui.entry !== null || !!s.batteryDead;
     el.tft.classList.toggle('off', !on);
     el.tft.classList.toggle('pending', !!s.pending);
     el.zone.textContent = s.power ? `${(s.zone || 'CELLTOWA').toUpperCase()} · CH ${padChannel(s.channel)}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
-    el.label.textContent = s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : 'STANDBY';
+    el.label.textContent = s.power ? (s.label || `Channel ${s.channel}`).toUpperCase() : (s.batteryDead ? 'NO POWER' : 'STANDBY');
     el.unit.textContent = s.unit ? `${s.unit} · ${s.name || ''}` : (s.name || '');
     el.right.textContent = `${s.power && s.encrypted ? 'ENC · ' : ''}VOL ${s.volume}`;
     el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';
@@ -222,6 +259,8 @@ function renderRx() {
     el.softMid.textContent = ui.screen.power && n ? `${n} on channel` : '';
     if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
     if (ui.flash) { setBanner('entry', ui.flash.tag, ui.flash.text); return; }
+    if (ui.screen.batteryDead) { setBanner('err', '!', 'BATTERY DEAD · SWAP OR CHARGE'); return; }
+    if (ui.emergency && Date.now() < ui.emergency.until) { setBanner('emer', 'EMER', ui.emergency.text); return; }
     if (!ui.screen.power) { setBanner('', '', 'Type a channel or press ▲'); return; }
     if (ui.signal.cutOff) { setBanner('err', '!', ui.signal.jammed ? 'JAMMED' : 'NO SIGNAL'); return; }
     const selfId = ui.hud.selfId;
@@ -911,8 +950,27 @@ window.addEventListener('message', (event) => {
             updateStatic();
             break;
         }
-        case 'talking':
+        case 'talking': {
+            // key-up tones: busy if someone else is already talking, otherwise talk permit
+            const self = ui.hud.selfId;
+            if (data.id === self && data.talking && !ui.talking.has(self)) {
+                const t = cfg.tones || {};
+                const busy = [...ui.talking].some((id) => id !== self);
+                if (busy && t.Busy !== false) { tone('busy'); flashBanner('BUSY', 'Channel busy'); } else if (!busy && t.TalkPermit !== false) tone('tpt');
+            }
             setTalking(data.id, !!data.talking, Number(data.static) || 0);
+            break;
+        }
+        case 'battery':
+            ui.battery = { enabled: data && data.enabled !== false, level: data ? data.level : 100, charging: !!(data && data.charging) };
+            renderBattery();
+            break;
+        case 'tone':
+            if (data && data.kind) tone(data.kind);
+            if (data && data.flash) flashBanner('!', data.flash);
+            break;
+        case 'emergency':
+            if (data) showEmergency(data);
             break;
         case 'signal':
             ui.signal = data || ui.signal;

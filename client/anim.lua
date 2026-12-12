@@ -27,6 +27,10 @@ local function currentStyle()
     if pick == 'none' then return nil end
     if pick ~= 'gta' and pazeeeOn() then
         local s = styleById(pick) or styleById(TA.Default or 'pradioa')
+        -- weak signal: hold the radio up, searching for a better link
+        if TA.WeakSignal and s and s.bone and Radio.signalBars and Radio.signalBars() <= 1 then
+            s = styleById(TA.WeakSignal) or s
+        end
         if s then
             return { dict = s.dict, clip = s.clip, prop = s.bone and 'prop_cs_hand_radio' or nil, bone = s.bone, pos = s.pos, rot = s.rot }
         end
@@ -98,7 +102,9 @@ function Radio.openTalkStyleMenu()
         }
     end
     if pazeeeOn() then
-        for _, s in ipairs(Config.PazeeeStyles or {}) do add(s.id, s.label, s.bone and 'Holds the radio' or 'No prop') end
+        for _, s in ipairs(Config.PazeeeStyles or {}) do
+            if not s.hidden then add(s.id, s.label, s.bone and 'Holds the radio' or 'No prop') end
+        end
     end
     add('gta', 'GTA handheld radio', 'Holds the GTA radio prop')
     add('none', 'No animation', nil)

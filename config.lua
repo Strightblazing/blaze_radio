@@ -73,12 +73,48 @@ Config.Boot = {
     Sound = true, -- short two-tone chirp, at twice Config.ClickVolume
 }
 
+-- Battery: drains while the radio is on a channel (faster while you talk). At 0 the radio shuts off until you swap
+-- in a spare (Item) or charge it in a vehicle. Saved per character on the player's PC. Enabled = false turns it all off.
+Config.Battery = {
+    Enabled = true,
+    Item = 'radio_battery',  -- spare battery (ox_inventory item, used from the inventory)
+    DrainOn = 0.6,           -- % per minute while on a channel (about 2 h 45 min from full)
+    DrainTalk = 3.0,         -- extra % per minute while transmitting
+    Low = 15,                -- low-battery warning at this %
+    Critical = 5,            -- warning beep every minute below this %
+    SwapTime = 4000,         -- ms to swap the battery
+    Charge = {
+        Enabled = true,
+        Rate = 4.0,          -- % per minute
+        Classes = { 18 },    -- vehicle classes with a charger (18 = emergency). Engine must be running
+        Models = {},         -- extra spawn codes with a charger, e.g. { 'polterm', 'fdcmd' }
+        AnyVehicle = false,  -- true = every vehicle charges
+    },
+}
+
+-- Emergency button (the orange key on top): alerts everyone on your channel with your call sign and location
+Config.Emergency = {
+    Enabled = true,
+    Cooldown = 30,  -- seconds between presses per player
+    Duration = 60,  -- seconds the alert stays on screens and the map
+    Tone = true,    -- alert tone on the radios that get it
+    Blip = { sprite = 161, colour = 1, scale = 1.3 },
+}
+
+-- Radio tones (played by the handheld only, at Volume)
+Config.Tones = {
+    TalkPermit = true, -- short beep when you key up
+    Busy = true,       -- "bonk" when you key up while someone else is talking
+    Volume = 0.25,
+}
+
 -- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).
 -- Uses Pazeee_NewRadioEmotes when that resource is started; otherwise the GTA handheld radio prop.
 Config.TalkAnim = {
     Enabled = true,
     Pazeee = true,           -- use Pazeee_NewRadioEmotes if it is running
     Default = 'pradioa',     -- style for players who never picked one (/radioanim to pick)
+    WeakSignal = 'pradioi',  -- Pazeee style played instead while your signal is weak (1 bar or less). false = off
     -- Fallback when Pazeee is off or missing: hold the GTA radio prop up to the mouth
     Fallback = {
         dict = 'cellphone@', anim = 'cellphone_text_read_base',
@@ -103,6 +139,9 @@ Config.PazeeeStyles = {
     { id = 'pradiom', label = 'Earpiece, right', dict = 'pazeee@radiom@animations', clip = 'pazeee@radiom@clip' },
     { id = 'pradion', label = 'Earpiece, left', dict = 'pazeee@radion@animations', clip = 'pazeee@radion@clip' },
     { id = 'pradioo', label = 'Watch, left', dict = 'pazeee@radioo@animations', clip = 'pazeee@radioo@clip' },
+    -- not in the picker: played automatically (TalkAnim.WeakSignal)
+    { id = 'pradioi', label = 'Handheld, bad signal', hidden = true, dict = 'pazeee@radioi@animations', clip = 'pazeee@radioi@clip', bone = 57005, pos = vec3(0.160, 0.060, 0.0), rot = vec3(-119.52, -157.824, 46.041) },
+    { id = 'pradioj', label = 'Handheld, broken', hidden = true, dict = 'pazeee@radioj@animations', clip = 'pazeee@radioj@clip', bone = 57005, pos = vec3(0.160, 0.060, 0.0), rot = vec3(-119.52, -157.824, 46.041) },
 }
 
 -- Agency shown on the radio's screen (zone line), by job name (or Qbox job type).

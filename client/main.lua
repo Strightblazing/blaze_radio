@@ -28,7 +28,9 @@ end
 ---------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------
-local function hasRadio()
+local hasRadio
+function Radio.hasRadio() return hasRadio() end
+hasRadio = function()
     local count = exports.ox_inventory:Search('count', Config.Item)
     return (tonumber(count) or 0) > 0
 end
@@ -139,12 +141,15 @@ local function screenData()
         pending = state.target ~= nil and state.target ~= state.channel,
         preset = presetFor(ch),
         model = radioModel(),
+        battery = Radio.batteryLevel and Radio.batteryLevel() or nil,
+        batteryDead = Radio.batteryDead and Radio.batteryDead() or false,
     }
 end
 
 local function pushScreen()
     NUI.send('screen', screenData())
 end
+Radio.onBatteryChanged = function() NUI.send('screen', screenData()) end
 
 local function pushHud()
     local ch = state.channel
@@ -187,6 +192,12 @@ function Radio.join(raw, fromMenu)
     end
     if not hasRadio() then
         notify('You need a radio.', 'error')
+        return false
+    end
+    if Radio.batteryDead and Radio.batteryDead() then
+        notify('Radio battery is dead. Swap in a spare or charge it in a vehicle.', 'error')
+        state.target = nil
+        pushScreen()
         return false
     end
     if not canJoinLocal(ch) then
@@ -333,9 +344,53 @@ function Radio.setNickname(raw)
     end)
 end
 
+---------------------------------------------------------------------
+-- Emergency button (Config.Emergency): alerts everyone on your channel
+---------------------------------------------------------------------
+local E = Config.Emergency or {}
+local lastEmergency = 0
+
 function Radio.emergency()
-    notify('Emergency button coming in a later version', 'inform')
+    if not E.Enabled then return notify('The emergency button is turned off on this server.', 'inform') end
+    if state.channel == 0 then return notify('Join a channel first.', 'error') end
+    if Radio.isCutOff and Radio.isCutOff() then return notify('No signal: the emergency can\'t go out.', 'error') end
+    if GetGameTimer() - lastEmergency < (E.Cooldown or 30) * 1000 then
+        return notify('Emergency already sent. Wait a moment.', 'error')
+    end
+    lastEmergency = GetGameTimer()
+    TriggerServerEvent('blaze_radio:server:emergency')
 end
+
+local emergencyBlips = {}
+RegisterNetEvent('blaze_radio:client:emergency', function(data)
+    if type(data) ~= 'table' or not data.coords then return end
+    local who = data.callsign ~= '' and ('%s · %s'):format(data.callsign, data.name) or data.name
+    local mine = data.id == cache.serverId
+    lib.notify({
+        title = ('EMERGENCY · CH %s'):format(data.channel),
+        description = mine and 'Your emergency went out to the channel.' or ('%s pressed their emergency button.'):format(who),
+        type = 'error', duration = 10000,
+    })
+    NUI.send('emergency', { text = who, channel = data.channel, duration = (E.Duration or 60), tone = E.Tone ~= false })
+    if mine then return end
+    if emergencyBlips[data.id] and DoesBlipExist(emergencyBlips[data.id]) then RemoveBlip(emergencyBlips[data.id]) end
+    local b = AddBlipForCoord(data.coords.x, data.coords.y, data.coords.z)
+    local bc = E.Blip or {}
+    SetBlipSprite(b, bc.sprite or 161)
+    SetBlipColour(b, bc.colour or 1)
+    SetBlipScale(b, bc.scale or 1.3)
+    SetBlipFlashes(b, true)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(('Radio emergency: %s'):format(who))
+    EndTextCommandSetBlipName(b)
+    emergencyBlips[data.id] = b
+    SetTimeout((E.Duration or 60) * 1000, function()
+        if emergencyBlips[data.id] == b then
+            if DoesBlipExist(b) then RemoveBlip(b) end
+            emergencyBlips[data.id] = nil
+        end
+    end)
+end)
 
 ---------------------------------------------------------------------
 -- Handheld open / close
@@ -427,6 +482,7 @@ function Radio.onNuiReady()
         boot = Config.Boot == nil or Config.Boot.Enabled ~= false,
         bootSound = Config.Boot == nil or Config.Boot.Sound ~= false,
         talkAnim = Config.TalkAnim ~= nil and Config.TalkAnim.Enabled == true,
+        tones = Config.Tones or {},
         layout = loadLayout(),
     })
     pushScreen()
@@ -434,6 +490,7 @@ function Radio.onNuiReady()
     pushPresets()
     if Radio.pushSignal then Radio.pushSignal() end
     if Radio.pushScan then Radio.pushScan() end
+    if Radio.pushBattery then Radio.pushBattery() end
 end
 
 -- ox_inventory: client = { export = 'blaze_radio.useRadio' }

@@ -189,6 +189,11 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .t-banner.tx { background: #a3261f; color: #fff; }
 .t-banner.err { background: #5a1414; color: #ffb3ad; animation: blink 1s steps(2, start) infinite; }
 .st-scan { padding: 0 4px; border-radius: 3px; background: #6fc3ff; color: #0a1322; font-size: 10px; font-weight: 800; letter-spacing: 1px; line-height: 14px; }
+.st-batt-pct { font-size: 10px; font-weight: 700; color: #b8c6d4; }
+.st-batt-pct.low { color: #f1c25b; }
+.st-batt-pct.crit { color: #ef5a5a; animation: blink 1s steps(2, start) infinite; }
+.t-banner.emer { background: #c2261c; color: #fff; animation: emerpulse .6s ease-in-out infinite alternate; }
+@keyframes emerpulse { from { background: #c2261c; } to { background: #7a120c; } }
 .st-scan.idle { background: rgba(111, 195, 255, .25); color: #6fc3ff; }
 .t-banner.scan { background: #1d6a8a; color: #fff; }
 .t-banner.entry { background: #1d4f86; color: #fff; }

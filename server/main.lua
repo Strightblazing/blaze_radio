@@ -312,3 +312,58 @@ end)
 AddEventHandler('qbx_core:server:playerLoggedOut', function(src)
     removeMember(src)
 end)
+
+---------------------------------------------------------------------
+-- Emergency button: alert everyone on the presser's channel
+---------------------------------------------------------------------
+local lastEmergency = {}
+RegisterNetEvent('blaze_radio:server:emergency', function()
+    local src = source
+    local E = Config.Emergency or {}
+    if not E.Enabled then return end
+    local ch = playerChannel[src]
+    if not ch or not members[ch] then return end
+    local now = os.time()
+    if lastEmergency[src] and now - lastEmergency[src] < (E.Cooldown or 30) then return end
+    lastEmergency[src] = now
+
+    local info = buildInfo(src)
+    local coords = GetEntityCoords(GetPlayerPed(src))
+    local data = {
+        id = src, name = info.name, callsign = info.callsign or '',
+        channel = Config.FormatChannel(ch), coords = coords,
+    }
+    for member in pairs(members[ch]) do
+        TriggerClientEvent('blaze_radio:client:emergency', member, data)
+    end
+    Logs.log('emergency', src, ('Pressed the emergency button on channel %s.'):format(Logs.channel(ch)), {
+        Callsign = data.callsign ~= '' and data.callsign or 'none',
+        Coords = ('%.1f, %.1f, %.1f'):format(coords.x, coords.y, coords.z),
+    })
+end)
+
+---------------------------------------------------------------------
+-- Battery: spare swap (takes the item) and logs
+---------------------------------------------------------------------
+lib.callback.register('blaze_radio:battery:swap', function(src, oldLevel)
+    local B = Config.Battery or {}
+    if not B.Enabled then return false, 'Radio batteries are turned off.' end
+    if not exports.ox_inventory:RemoveItem(src, B.Item, 1) then return false, 'You don\'t have a spare battery.' end
+    Logs.log('battery', src, 'Swapped in a fresh radio battery.', { Old = ('%s%%'):format(tonumber(oldLevel) or '?') })
+    return true
+end)
+
+local lastBatteryLog = {}
+RegisterNetEvent('blaze_radio:server:batteryLog', function(kind)
+    local src = source
+    if kind ~= 'dead' then return end
+    local now = os.time()
+    if lastBatteryLog[src] and now - lastBatteryLog[src] < 60 then return end
+    lastBatteryLog[src] = now
+    Logs.log('battery', src, 'Radio battery died.')
+end)
+
+AddEventHandler('playerDropped', function()
+    lastEmergency[source] = nil
+    lastBatteryLog[source] = nil
+end)

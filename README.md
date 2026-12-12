@@ -17,6 +17,9 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
 - Mobile repeaters: on-duty units park a command vehicle and raise its mast (ox_target or `/repeater`). It works as a tower (about 1500 m) until the vehicle moves, the engine stops or the unit goes off duty. Radios linked to it show `RPT · <call sign>`.
 - Jammers: a `radio_jammer` item anyone can place. Radios within 75 m get no signal (`JAMMED`) and radios just outside it get heavy static. The battery lasts 10 minutes. The owner can pick it up, and police can disable it.
+- Battery: drains while you're on a channel (faster while you talk) and shows on the screen. Warnings and a beep at low and critical. At 0 the radio shuts off until you use a spare `radio_battery` or charge it in an emergency vehicle with the engine running. `Config.Battery.Enabled = false` turns it all off.
+- Emergency button: the orange key on top alerts everyone on your channel with your call sign, a tone, a red banner and a flashing map blip at your location.
+- Radio tones: a talk-permit beep when you key up, and a busy tone if someone else is already talking.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
 - The radio is an `ox_inventory` item. Players who drop, store or lose it are disconnected from the channel.
 
@@ -34,7 +37,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
        allowArmed = true,
    },
    ```
-3. Add the jammer item too:
+3. Add the jammer and spare battery items too:
    ```lua
    ['radio_jammer'] = {
        label = 'Radio Jammer',
@@ -43,6 +46,14 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
        close = true,
        description = 'Blocks radio signals nearby',
        client = { export = 'blaze_radio.useJammer' },
+   },
+   ['radio_battery'] = {
+       label = 'Radio Battery',
+       weight = 150,
+       stack = true,
+       close = true,
+       description = 'Spare battery for a handheld radio',
+       client = { export = 'blaze_radio.useBattery' },
    },
    ```
 4. In `server.cfg`, start it after pma-voice and ox_inventory:
@@ -69,7 +80,8 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | Right softkey (•••) | MENU |
 | Side keys by the 4-way (○ / ● …) | Home (closes the menu or clears typing), scan, list, menu, depending on the model |
 | `/radioanim` (or MENU > Talk style) | Pick your talking animation (saved on your PC) |
-| Orange top button | Emergency button (coming in a later version) |
+| Orange top button | Emergency: alerts your channel with your call sign and location (30 s cooldown) |
+| `/radiobattery` | Your battery level (also on the screen) |
 | `/radioscan` (or MENU > Scan) | Turn scan on or off (saved). Scans your presets |
 | `/radiohud` | Show or hide the HUD (saved) |
 | `/radiolayout` | Move and resize the radio and the member list: drag to move, scroll to resize (50 to 150%), **Reset** puts them back. Saved on your PC |
@@ -86,9 +98,12 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Jammers`: radius, static fringe, battery time, prop, which jobs can disable them, and whether DIRECT channels get jammed.
 - `Config.TowerPlacement`: admin ace, default range, prop draw distance and the prop list in the picker (any GTA model name also works).
 - `Config.AgencyTags`: the agency shown on the radio's screen (zone line), by job.
+- `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
+- `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
+- `Config.Tones`: talk-permit and busy tones, and their volume.
 - `Config.RadioModels`: which handheld each job carries (`px6`, `xg200`, `px8`), plus the default.
 - `Config.Boot`: the power-on screen and its chirp, each on or off.
-- `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, and the GTA-prop fallback. `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
+- `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 
 ## Logs

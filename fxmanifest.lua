@@ -16,6 +16,7 @@ shared_scripts {
 client_scripts {
     'client/nui.lua',
     'client/main.lua',
+    'client/battery.lua',
     'client/signal.lua',
     'client/repeater.lua',
     'client/jammer.lua',
