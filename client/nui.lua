@@ -24,10 +24,11 @@ end
 
 cb('ready', function() Radio.onNuiReady() end)
 cb('close', function() Radio.close() end)
-cb('chUp', function() Radio.step(1) end)
-cb('chDown', function() Radio.step(-1) end)
-cb('volUp', function() Radio.changeVolume(1) end)
-cb('volDown', function() Radio.changeVolume(-1) end)
+-- knobs: CH = channel selector, VOL = on / off / volume
+cb('chUp', function() Radio.channelKnob(1) end)
+cb('chDown', function() Radio.channelKnob(-1) end)
+cb('volUp', function() Radio.volumeKnob(1) end)
+cb('volDown', function() Radio.volumeKnob(-1) end)
 cb('toggleList', function() Radio.toggleList() end)
 cb('setChannel', function(data) Radio.join(data.channel, true) end)
 cb('setNickname', function(data) Radio.setNickname(data.nickname) end)

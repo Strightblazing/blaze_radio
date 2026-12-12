@@ -838,8 +838,61 @@ function pressKey(key) {
 }
 
 document.querySelectorAll('[data-key]').forEach((btn) => {
-    btn.addEventListener('click', () => { click(); pressKey(btn.dataset.key); });
+    btn.addEventListener('click', () => {
+        if (btn.dataset.dragged) { delete btn.dataset.dragged; return; } // a knob turn, not a click
+        click(); pressKey(btn.dataset.key);
+    });
 });
+
+/* ---------- knobs: turn with the mouse wheel or by dragging up / down (or click a side) ----------
+   CH = channel selector. VOL = on / off / volume: down past 1 clicks the radio off, up while off turns it on. */
+const KNOBS = [
+    { parts: ['chDown', 'chUp'], title: 'Channel knob: scroll or drag to turn' },
+    { parts: ['volDown', 'volUp'], title: 'On / off / volume knob: scroll or drag to turn. All the way down clicks off.' },
+];
+for (const k of KNOBS) {
+    const [down, up] = k.parts;
+    for (const part of k.parts) {
+        const node = el.radio.querySelector(`[data-part="${part}"]`);
+        if (!node) continue;
+        node.title = k.title;
+        node.classList.add('knob');
+        let lastWheel = 0;
+        node.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastWheel < 90) return; // one notch per wheel tick, even on smooth trackpads
+            lastWheel = now;
+            click();
+            pressKey(e.deltaY < 0 ? up : down);
+        }, { passive: false });
+        node.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            let y = e.clientY, moved = false;
+            const move = (ev) => {
+                const d = y - ev.clientY;
+                if (Math.abs(d) < 14) return;
+                moved = true;
+                y = ev.clientY;
+                click();
+                pressKey(d > 0 ? up : down);
+            };
+            const release = () => {
+                window.removeEventListener('mousemove', move);
+                window.removeEventListener('mouseup', release);
+                if (moved) node.dataset.dragged = '1';
+            };
+            window.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', release);
+        });
+    }
+}
+
+// volume bar on the screen while the knob turns
+function volumeBar(v) {
+    v = Math.max(0, Math.min(10, Number(v) || 0));
+    return '▮'.repeat(v) + '▯'.repeat(10 - v) + '  ' + v;
+}
 document.querySelectorAll('[data-digit]').forEach((btn) => {
     const d = btn.dataset.digit;
     btn.addEventListener('mousedown', (e) => { if (e.button === 0) holdStart(d, btn); });
@@ -1085,12 +1138,15 @@ window.addEventListener('message', (event) => {
         case 'close':
             closeRadio();
             break;
-        case 'screen':
+        case 'screen': {
+            const prev = ui.screen || {};
+            if (prev.power && data.power && prev.volume !== data.volume) flashBanner('VOL', volumeBar(data.volume));
             ui.screen = data;
             renderScreen();
             checkBoot();
             updateStatic();
             break;
+        }
         case 'hud': {
             const prevChannel = ui.hud.channel;
             ui.hud = data;

@@ -311,16 +311,14 @@ function Radio.powerOff()
     Radio.leave(false)
 end
 
--- CH +/- : steps through whole channels you are allowed on, then joins after a short pause
-function Radio.step(dir)
-    local cur = state.target or (state.channel ~= 0 and state.channel) or state.lastChannel
+-- Next whole channel you are allowed on, from cur in direction dir (wraps around)
+local function nextChannel(cur, dir)
     local nextCh
     if not cur then
         nextCh = dir > 0 and Config.MinChannel or Config.MaxChannel
     else
         nextCh = dir > 0 and math.floor(cur) + 1 or math.ceil(cur) - 1
     end
-
     local span = Config.MaxChannel - Config.MinChannel + 1
     for _ = 1, span do
         if nextCh > Config.MaxChannel then nextCh = Config.MinChannel end
@@ -328,8 +326,13 @@ function Radio.step(dir)
         if canJoinLocal(nextCh) then break end
         nextCh = nextCh + dir
     end
+    return math.tointeger(nextCh) or nextCh
+end
 
-    state.target = math.tointeger(nextCh) or nextCh
+-- CH +/- : steps through whole channels you are allowed on, then joins after a short pause
+function Radio.step(dir)
+    local cur = state.target or (state.channel ~= 0 and state.channel) or state.lastChannel
+    state.target = nextChannel(cur, dir)
     pushScreen()
 
     commitToken = commitToken + 1
@@ -338,6 +341,31 @@ function Radio.step(dir)
         if token ~= commitToken or not state.target then return end
         Radio.join(state.target, false)
     end)
+end
+
+-- Power on: back on the channel the selector is set to (last channel, else preset 1, else the first channel)
+function Radio.powerOn()
+    if state.channel ~= 0 then return end
+    local ch = state.lastChannel or loadPresets()[1] or Config.MinChannel
+    Radio.join(ch, false)
+end
+
+-- Right knob: on / off / volume. Down past 1 clicks off, up while off clicks on.
+function Radio.volumeKnob(dir)
+    if state.channel == 0 then
+        if dir > 0 then Radio.powerOn() end
+        return
+    end
+    if dir < 0 and state.volume <= 1 then return Radio.powerOff() end
+    Radio.changeVolume(dir)
+end
+
+-- Left knob: channel selector. Off, it only sets the channel the radio turns on to.
+function Radio.channelKnob(dir)
+    if state.channel ~= 0 then return Radio.step(dir) end
+    if not hasRadio() then return end
+    state.lastChannel = nextChannel(state.lastChannel, dir)
+    notify(('Selector on %s (radio off). Turn the volume knob up to power on.'):format(Config.ChannelLabel(state.lastChannel)), 'inform')
 end
 
 ---------------------------------------------------------------------

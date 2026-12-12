@@ -433,3 +433,8 @@ body.layout .radio { transition: none; }
 .model-case .tft-soft { height: 34px; padding: 0 6px 6px; gap: 5px; }
 .model-case .tft-soft > span { height: 26px; line-height: 26px; font-size: 12px; }
 .model-case .tft.pending .t-num { animation: blink .5s steps(2, start) infinite; }
+
+/* knobs: grab cursor and a faint ring while hovered */
+.hit.knob { cursor: ns-resize; }
+.hit.knob:hover { background: rgba(255, 255, 255, .06); }
+.hit.knob:active { transform: none; }
