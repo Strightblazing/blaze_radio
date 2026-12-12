@@ -698,7 +698,7 @@ function renderHud() {
     renderTouchMembers();
     const h = ui.layoutMode && !(ui.hud.visible && ui.hud.members.length) ? SAMPLE_HUD : ui.hud;
     el.hud.classList.toggle('hidden', !h.visible);
-    el.listKey.classList.toggle('on', h.listVisible);
+    el.listKey.classList.remove('on'); // no always-on green bar under LIST: the list itself shows it is on
     if (!h.visible) return;
 
     const count = h.members.length;
