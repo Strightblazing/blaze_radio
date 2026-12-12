@@ -114,7 +114,7 @@ function paintEmergency(g) {
 }
 function buildCase() {
     if (casePromise) return casePromise;
-    casePromise = Promise.all([loadImg('housings/case.webp'), loadImg('housings/blaze-mark.webp')]).then(([img, logo]) => {
+    casePromise = Promise.all([loadImg('housings/case.webp'), loadImg('housings/blaze-logo.png')]).then(([img, logo]) => {
         const c = document.createElement('canvas');
         c.width = img.naturalWidth; c.height = img.naturalHeight;
         const g = c.getContext('2d');
@@ -136,10 +136,20 @@ function buildCase() {
         g.beginPath(); g.arc(cx, cy, r - 1, 0, Math.PI * 2); g.fill();
 
         // masks from the badge: flame (red) and code (white), just the icon part
-        const SX = 368, SY = 100, SW = 350, SH = 470;
+        // Blaze Scriptworks logo (transparent PNG): trim to the drawn part, work at ~420 px high
+        const full = document.createElement('canvas'); full.width = logo.naturalWidth; full.height = logo.naturalHeight;
+        const fg2 = full.getContext('2d'); fg2.drawImage(logo, 0, 0);
+        const fd = fg2.getImageData(0, 0, full.width, full.height).data;
+        let tx0 = full.width, ty0 = full.height, tx1 = 0, ty1 = 0;
+        for (let y = 0; y < full.height; y++) for (let x = 0; x < full.width; x++) {
+            if (fd[(y * full.width + x) * 4 + 3] > 60) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; }
+        }
+        const SX = tx0, SY = ty0, sc = 420 / (ty1 - ty0 + 1);
+        const SW = Math.round((tx1 - tx0 + 1) * sc), SH = 420;
         const src = document.createElement('canvas'); src.width = SW; src.height = SH;
         const sg = src.getContext('2d');
-        sg.drawImage(logo, SX, SY, SW, SH, 0, 0, SW, SH);
+        sg.imageSmoothingQuality = 'high';
+        sg.drawImage(logo, SX, SY, tx1 - tx0 + 1, ty1 - ty0 + 1, 0, 0, SW, SH);
         const sd = sg.getImageData(0, 0, SW, SH).data;
         // keep only the big pieces (the flame, < / >): the badge frame's corner bits get dropped
         const keepBig = (alpha) => {
@@ -153,7 +163,7 @@ function buildCase() {
                         if (q >= 0 && q < N && alpha[q] > 40 && !lab[q]) { lab[q] = 1; st.push(q); list.push(q); }
                     }
                 }
-                if (list.length >= 4000) for (const p of list) keep[p] = 1;
+                if (list.length >= 1500) for (const p of list) keep[p] = 1;
             }
             // soft edge pixels survive only next to a kept piece
             const near = new Uint8Array(N);
@@ -182,7 +192,7 @@ function buildCase() {
         };
         const clamp = (v) => Math.max(0, Math.min(1, v));
         const code = (rr, gg, bb) => clamp((Math.min(rr, gg, bb) - 150) / 60);
-        const flame = (rr, gg, bb) => Math.max(clamp((rr - Math.max(gg, bb) - 40) / 80), code(rr, gg, bb));
+        const flame = () => 1; // every drawn pixel of the logo (alpha does the shape)
         const tinted = (m, colour) => {
             const t = document.createElement('canvas'); t.width = SW; t.height = SH;
             const tg = t.getContext('2d');
@@ -197,15 +207,15 @@ function buildCase() {
         const lg = logoC.getContext('2d');
         lg.drawImage(src, 0, 0);
         lg.globalCompositeOperation = 'destination-in';
-        lg.drawImage(flameM, 0, 0);
+        lg.drawImage(flameM, 0, 0); // drops stray specks left from the background removal
         const bootMark = document.getElementById('boot-mark');
         if (bootMark) bootMark.src = logoC.toDataURL('image/png');
-        const mh = r * 1.62, mw = mh * SW / SH, mx = cx - mw / 2, my = cy - mh / 2 - 0.5;
+        const mh = r * 1.46, mw = mh * SW / SH, mx = cx - mw / 2, my = cy - mh / 2 - 0.5;
         g.imageSmoothingQuality = 'high';
         g.drawImage(tinted(flameM, 'rgba(0,0,0,.55)'), mx, my + 1.2, mw, mh);      // shadow below
         g.drawImage(tinted(flameM, 'rgba(255,255,255,.28)'), mx, my - 0.8, mw, mh); // light on top
         g.drawImage(tinted(flameM, grey(face + 24)), mx, my, mw, mh);              // raised flame
-        g.drawImage(tinted(codeM, grey(face - 22)), mx, my, mw, mh);               // code cut in
+        g.drawImage(tinted(codeM, grey(face - 34)), mx, my, mw, mh);               // code cut in
         paintEmergency(g);
         caseUrl = c.toDataURL('image/png');
         return caseUrl;

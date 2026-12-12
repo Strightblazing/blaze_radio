@@ -441,7 +441,7 @@ body.layout .radio { transition: none; }
 .boot.brand .boot-brand { opacity: 1; }
 .boot.brand-out .boot-brand { opacity: 0; transform: scale(1.06); transition: opacity .25s, transform .25s; }
 .boot.brand ~ *, .boot.brand .boot-logo, .boot.brand .boot-model, .boot.brand .boot-bar, .boot.brand .boot-msg { visibility: hidden; }
-.boot-mark { position: relative; width: 74px; height: auto; opacity: 0; transform: translateY(8px) scale(.85); filter: brightness(.4) drop-shadow(0 0 0 rgba(255, 90, 20, 0)); }
+.boot-mark { position: relative; width: 96px; height: auto; opacity: 0; transform: translateY(8px) scale(.85); filter: brightness(.4) drop-shadow(0 0 0 rgba(255, 90, 20, 0)); }
 .boot.brand .boot-mark { animation: bootIgnite .9s cubic-bezier(.2, .8, .3, 1) forwards, bootFlicker 1.1s .9s ease-in-out infinite; }
 .boot-glow { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 110, 30, .35), rgba(255, 60, 0, .08) 45%, transparent 70%); opacity: 0; transform: translateY(-12px); }
 .boot.brand .boot-glow { animation: bootGlow 1.2s ease-out forwards; }
