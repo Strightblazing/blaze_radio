@@ -15,7 +15,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
 - Channel presets on keypad keys 1–9, saved per character.
-- Scan mode: listen to your preset channels while you stay on your own. When someone talks on a scanned channel you hear them (radio effect) and the screen shows who and where. Push-to-talk always goes to your own channel. Locked channels can only be scanned by jobs allowed on them, or by jobs in that channel's `scan` list (by default EMS/fire can listen to LEO Dispatch, and LEO can listen to EMS Dispatch).
+- Scan mode: listen to your preset channels while you stay on your own. When someone talks on a scanned channel you hear them (radio effect) and the screen shows who and where. Push-to-talk always goes to your own channel. Locked channels can only be scanned by jobs allowed on them, or by jobs in that channel's `scan` list (by default EMS/fire can listen to Police Ops 1, and police can listen to EMS Ops 1).
 - Radio nicknames, saved in the database. Call signs come from the Qbox `callsign` metadata.
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
 - Mobile repeaters: on-duty units park a command vehicle and raise its mast (ox_target or `/repeater`). It works as a tower (about 1500 m) until the vehicle moves, the engine stops or the unit goes off duty. Radios linked to it show `RPT · <call sign>`.
@@ -81,6 +81,25 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 5. Stop any other radio resource (for example qbx_radio or mm_radio).
 
 The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tables are created automatically on first start. `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
+
+## Default channels
+| Channel | Name | Who can join |
+|---|---|---|
+| 911 | Dispatch | Police + EMS/fire |
+| 912 | Police Ops 1 | Police (EMS/fire can scan it) |
+| 913 | Police Ops 2 | Police |
+| 914 | EMS Ops 1 | EMS/fire (police can scan it) |
+| 915 | EMS Ops 2 | EMS/fire |
+| 916 | Joint Operations | Police + EMS/fire |
+| 917 | TAC 1 | Police |
+| 918 | TAC 2 | Police |
+| 919 | Command | Police + EMS/fire |
+| 920 | Police Training | Police |
+| 921 | EMS Training | EMS/fire |
+| 10 | Tow / Mech | mechanic, tow |
+| 20 | Public Simplex | everyone |
+
+Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambulance, firefighter). Every other channel from 1 to 500 is open. Change them in `Config.Channels` or in game with `/radiochannels`.
 
 ## Controls
 | Key / command | What it does |

@@ -5,7 +5,7 @@ lua54 'yes'
 name 'blaze_radio'
 author 'Blaze'
 description 'Blaze Radio - handheld radio with member list HUD for Qbox (pma-voice)'
-version '1.2.0'
+version '1.2.1'
 repository 'Strightblazing/blaze_radio'
 
 shared_scripts {

@@ -310,7 +310,7 @@ Config.Builder = {
 -- Default presets (keypad 1-9) per job name or Qbox type, for players who haven't saved their own.
 -- Easier to set in game with /radiochannels > Default presets.
 Config.JobPresets = {
-    -- police = { [1] = 1, [2] = 2, [3] = 5 },
+    -- police = { [1] = 911, [2] = 912, [3] = 916 },
 }
 
 -- Base stations: desk radios placed in stations with /radiochannels > Base stations (admins).
@@ -392,13 +392,19 @@ Config.Scan = {
       blips     = true shows the channel's members to each other on the map (Config.UnitBlips)
 ]]
 Config.Channels = {
-    [1]   = { label = 'LEO Dispatch',  jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, blips = true, scan = { 'ems', 'ambulance', 'firefighter' } },
-    [2]   = { label = 'LEO Tac 1',     jobs = { 'police', 'bcso', 'sasp' },      encrypted = true, blips = true },
-    [3]   = { label = 'Fire Ops 1',    jobs = { 'firefighter', 'ambulance' },    encrypted = true, blips = true },
-    [3.5] = { label = 'Fire Ops 2',    jobs = { 'firefighter', 'ambulance' },    encrypted = true, blips = true },
-    [4]   = { label = 'EMS Dispatch',  jobs = { 'ambulance', 'firefighter' },    encrypted = true, blips = true, scan = { 'leo' } },
-    [5]   = { label = 'Interop',       jobs = { 'leo', 'ems' },                  encrypted = true, blips = true },
-    [10]  = { label = 'Tow / Mech',    jobs = { 'mechanic', 'tow' } },
+    -- 'leo' = police jobs (police, bcso, sasp), 'ems' = EMS and fire (ambulance, firefighter): Qbox job types
+    [911] = { label = 'Dispatch',         jobs = { 'leo', 'ems' }, encrypted = true, blips = true },
+    [912] = { label = 'Police Ops 1',     jobs = { 'leo' },        encrypted = true, blips = true, scan = { 'ems' } },
+    [913] = { label = 'Police Ops 2',     jobs = { 'leo' },        encrypted = true, blips = true },
+    [914] = { label = 'EMS Ops 1',        jobs = { 'ems' },        encrypted = true, blips = true, scan = { 'leo' } },
+    [915] = { label = 'EMS Ops 2',        jobs = { 'ems' },        encrypted = true, blips = true },
+    [916] = { label = 'Joint Operations', jobs = { 'leo', 'ems' }, encrypted = true, blips = true },
+    [917] = { label = 'TAC 1',            jobs = { 'leo' },        encrypted = true, blips = true },
+    [918] = { label = 'TAC 2',            jobs = { 'leo' },        encrypted = true, blips = true },
+    [919] = { label = 'Command',          jobs = { 'leo', 'ems' }, encrypted = true, blips = true },
+    [920] = { label = 'Police Training',  jobs = { 'leo' },        encrypted = true },
+    [921] = { label = 'EMS Training',     jobs = { 'ems' },        encrypted = true },
+    [10]  = { label = 'Tow / Mech',       jobs = { 'mechanic', 'tow' } },
     [20]  = { label = 'Public Simplex' },
 }
 

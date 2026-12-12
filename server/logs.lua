@@ -61,7 +61,7 @@ end)
 --- @param event string   one of the keys in Config.Logs.events
 --- @param src number?    the player who did it (nil = system)
 --- @param message string what happened, in plain words
---- @param fields table?  extra details: { Channel = '1 · LEO Dispatch' }
+--- @param fields table?  extra details: { Channel = '911 · Dispatch' }
 ---------------------------------------------------------------------------
 function Logs.log(event, src, message, fields)
     if cfg.enabled == false or events[event] == false then return end
@@ -94,7 +94,7 @@ function Logs.log(event, src, message, fields)
     end
 end
 
--- "3 · Fire Ops 1" for logs
+-- "914 · EMS Ops 1" for logs
 function Logs.channel(ch)
     local c = Config.GetChannel and Config.GetChannel(ch)
     local label = c and c.label
