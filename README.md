@@ -91,5 +91,21 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, and the GTA-prop fallback. `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 
+## Logs
+
+Channel joins, nickname changes, mobile repeaters, jammers (placed, picked up, disabled, battery dead), placed towers,
+emergencies and batteries go to the ox_lib logger (Datadog, Fivemanage, Grafana Loki through the `ox:logger` convar),
+Discord and/or the console (`Config.Logs`). Discord needs the webhook in **server.cfg**, never in config.lua:
+
+```
+set blaze_radio_webhook "https://discord.com/api/webhooks/..."
+```
+
+Discord logging turns on by itself once that's set (`Config.Logs.discord.enabled = 'auto'`). Every embed is titled
+`Blaze Radio · <event>`. Turn single events off in `Config.Logs.events` (`channel` is the busiest). Admins can send a
+test log with `/radiolog`.
+
+On start the console shows the Blaze Scriptworks banner and checks GitHub for a newer release (`Config.VersionCheck`).
+
 ## License
 GPL-3.0. See [LICENSE](LICENSE).

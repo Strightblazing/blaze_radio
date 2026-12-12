@@ -5,7 +5,8 @@ lua54 'yes'
 name 'blaze_radio'
 author 'Blaze'
 description 'Blaze Radio - handheld radio with member list HUD for Qbox (pma-voice)'
-version '1.0.0'
+version '1.1.0'
+repository 'Strightblazing/blaze_radio'
 
 shared_scripts {
     '@ox_lib/init.lua',
@@ -25,9 +26,11 @@ client_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
+    'server/logs.lua',
     'server/main.lua',
     'server/sites.lua',
     'server/scan.lua',
+    'server/version.lua',
 }
 
 ui_page 'html/index.html'

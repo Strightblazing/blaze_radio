@@ -51,6 +51,7 @@ local function dropRepeater(netId, reason)
     if DoesEntityExist(r.veh) then Entity(r.veh).state:set('blazeRepeater', nil, true) end
     publishRepeaters()
     if reason and GetPlayerPed(r.owner) ~= 0 then notify(r.owner, reason, 'warning') end
+    Logs.log('repeater', r.owner, reason or 'Mobile repeater taken down.', { Repeater = r.short })
 end
 
 lib.callback.register('blaze_radio:repeater:deploy', function(src, netId)
@@ -76,6 +77,7 @@ lib.callback.register('blaze_radio:repeater:deploy', function(src, netId)
     repeaters[netId] = { veh = veh, owner = src, coords = vcoords, short = cs and ('RPT · ' .. cs) or 'MOBILE RPT' }
     Entity(veh).state:set('blazeRepeater', true, true)
     publishRepeaters()
+    Logs.log('repeater', src, 'Mobile repeater deployed.', { Repeater = repeaters[netId].short, Coords = ('%.1f, %.1f, %.1f'):format(vcoords.x, vcoords.y, vcoords.z) })
     return true
 end)
 
@@ -142,6 +144,7 @@ lib.callback.register('blaze_radio:jammer:place', function(src, coords, heading)
     jammers[id] = { obj = obj, owner = src, citizenid = cid, coords = coords, expires = os.time() + J.Battery, active = true }
     Entity(obj).state:set('blazeJammer', { id = id, owner = cid }, true)
     publishJammers()
+    Logs.log('jammer', src, 'Placed a radio jammer.', { Jammer = id, Coords = ('%.1f, %.1f, %.1f'):format(coords.x, coords.y, coords.z) })
     return true
 end)
 
@@ -154,6 +157,7 @@ lib.callback.register('blaze_radio:jammer:pickup', function(src, id)
     if not exports.ox_inventory:CanCarryItem(src, J.Item, 1) then return false, 'You can\'t carry it.' end
     removeJammer(id)
     exports.ox_inventory:AddItem(src, J.Item, 1)
+    Logs.log('jammer', src, 'Picked up their radio jammer.', { Jammer = id })
     return true
 end)
 
@@ -166,6 +170,7 @@ lib.callback.register('blaze_radio:jammer:disable', function(src, id)
     local owner = j.owner
     removeJammer(id)
     if owner ~= src and GetPlayerPed(owner) ~= 0 then notify(owner, 'Your jammer was found and disabled.', 'error') end
+    Logs.log('jammer', src, 'Disabled a radio jammer.', { Jammer = id, Owner = j.citizenid })
     return true
 end)
 
@@ -232,6 +237,7 @@ lib.callback.register('blaze_radio:towers:add', function(src, data)
     if not id then return false, 'Database error.' end
     towers[#towers + 1] = { id = id, label = label, short = short, model = model, x = coords.x, y = coords.y, z = coords.z, h = heading, range = range }
     publishTowers()
+    Logs.log('tower', src, ('Placed tower "%s".'):format(label), { Tower = id, Model = model, Range = ('%d m'):format(range), Coords = ('%.1f, %.1f, %.1f'):format(coords.x, coords.y, coords.z) })
     return true
 end)
 
@@ -241,6 +247,7 @@ lib.callback.register('blaze_radio:towers:delete', function(src, id)
     for i = 1, #towers do
         if towers[i].id == id then
             MySQL.query.await('DELETE FROM blaze_radio_towers WHERE id = ?', { id })
+            Logs.log('tower', src, ('Deleted tower "%s".'):format(towers[i].label), { Tower = id })
             table.remove(towers, i)
             publishTowers()
             return true
@@ -289,6 +296,7 @@ CreateThread(function()
                 j.active = false
                 changed = true
                 if GetPlayerPed(j.owner) ~= 0 then notify(j.owner, 'Your jammer\'s battery died.', 'warning') end
+                Logs.log('jammer', nil, 'A radio jammer\'s battery died.', { Jammer = id, Owner = j.citizenid })
             end
         end
         if changed then publishJammers() end

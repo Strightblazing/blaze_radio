@@ -149,6 +149,7 @@ local function applyState(src)
         members[ch][src] = { name = info.name, callsign = info.callsign }
         sendChannel(ch)
         TriggerEvent('blaze_radio:server:joinedChannel', src, ch, old)
+        Logs.log('channel', src, ('Joined channel %s.'):format(Logs.channel(ch)), { From = old and Logs.channel(old) or 'off' })
         return
     end
 
@@ -296,6 +297,7 @@ lib.callback.register('blaze_radio:setNickname', function(src, raw)
         ON DUPLICATE KEY UPDATE nickname = VALUES(nickname)
     ]], { cid, nick ~= '' and nick or nil })
     nicknames[cid] = nick ~= '' and nick or false
+    Logs.log('nickname', src, nick ~= '' and ('Radio nickname set to "%s".'):format(nick) or 'Radio nickname cleared.')
 
     if playerChannel[src] then reconcile(src) end
     return true, nick

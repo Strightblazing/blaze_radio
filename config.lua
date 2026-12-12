@@ -1,5 +1,20 @@
 Config = {}
 
+-- Check GitHub for a newer release when the server starts (needs 'repository' in fxmanifest.lua)
+Config.VersionCheck = true
+
+-- Logs: ox_lib logger, Discord and/or console. Discord needs the webhook in server.cfg (never in this file):
+--   set blaze_radio_webhook "https://discord.com/api/webhooks/..."
+Config.Logs = {
+    enabled = true,
+    oxLogger = true,
+    console = false,
+    -- 'auto' = on as soon as the webhook convar is set in server.cfg (true = always on, false = off)
+    discord = { enabled = 'auto', convar = 'blaze_radio_webhook', name = 'Blaze Radio', intervalSeconds = 3 },
+    -- turn single events off with false. channel = every channel join (busy on big servers)
+    events = { channel = true, nickname = true, emergency = true, repeater = true, jammer = true, tower = true, battery = true, test = true },
+}
+
 -- ox_inventory item that powers the radio
 Config.Item = 'radio'
 
