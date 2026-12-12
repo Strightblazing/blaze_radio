@@ -238,17 +238,20 @@ Config.Signal = {
 
 --[[
     Repeater towers at lore spots on the GTA V map. range is in meters (flat distance).
-    Coordinates are close but not exact: stand at a spot and use /radiosignal to check or fine-tune.
+    Coordinates are close but not exact: stand at a spot and use /radiosignal info to check or fine-tune.
+    Ranges are kept small on purpose: towns and the city have signal, the roads and wilderness between them
+    have weak spots and dead zones (talkaround still works radio to radio).
 ]]
 Config.Towers = {
-    { label = 'Maze Bank Tower',               short = 'MAZE BANK',  coords = vec3(-75.0, -818.0, 326.0),   range = 3200.0 },
-    { label = 'LSIA Control Tower',            short = 'LSIA',       coords = vec3(-1000.0, -2410.0, 14.0), range = 2000.0 },
-    { label = 'Galileo Observatory',           short = 'GALILEO',    coords = vec3(-438.0, 1076.0, 352.0),  range = 2700.0 },
-    { label = 'Palmer-Taylor Power Station',   short = 'PALMER-TAY', coords = vec3(2700.0, 1600.0, 24.0),   range = 2800.0 },
-    { label = 'Senora Desert Satellite Array', short = 'SAT ARRAY',  coords = vec3(2050.0, 2950.0, 47.0),   range = 3500.0 },
-    { label = 'Fort Zancudo',                  short = 'ZANCUDO',    coords = vec3(-2360.0, 3250.0, 92.0),  range = 2600.0 },
-    { label = 'Mount Chiliad',                 short = 'CHILIAD',    coords = vec3(501.0, 5604.0, 797.0),   range = 4500.0 },
-    { label = 'Mount Gordo',                   short = 'MT GORDO',   coords = vec3(2877.0, 5911.0, 369.0),  range = 3000.0 },
+    { label = 'Maze Bank Tower',               short = 'MAZE BANK',  coords = vec3(-75.0, -818.0, 326.0),   range = 1700.0 },
+    { label = 'Port of Los Santos',            short = 'PORT LS',    coords = vec3(900.0, -2950.0, 40.0),   range = 900.0 },
+    { label = 'LSIA Control Tower',            short = 'LSIA',       coords = vec3(-1000.0, -2410.0, 14.0), range = 1100.0 },
+    { label = 'Galileo Observatory',           short = 'GALILEO',    coords = vec3(-438.0, 1076.0, 352.0),  range = 1100.0 },
+    { label = 'Palmer-Taylor Power Station',   short = 'PALMER-TAY', coords = vec3(2700.0, 1600.0, 24.0),   range = 1000.0 },
+    { label = 'Senora Desert Satellite Array', short = 'SAT ARRAY',  coords = vec3(2050.0, 2950.0, 47.0),   range = 1300.0 },
+    { label = 'Fort Zancudo',                  short = 'ZANCUDO',    coords = vec3(-2360.0, 3250.0, 92.0),  range = 1100.0 },
+    { label = 'Mount Chiliad',                 short = 'CHILIAD',    coords = vec3(501.0, 5604.0, 797.0),   range = 1800.0 },
+    { label = 'Mount Gordo',                   short = 'MT GORDO',   coords = vec3(2877.0, 5911.0, 369.0),  range = 1100.0 },
 }
 
 --[[
@@ -261,7 +264,7 @@ Config.Repeaters = {
     Enabled = true,
     Models = { 'fdcmd', 'mocpack2', 'polterm', 'polterm2', 'fireterm', 'emstermis' },
     Jobs = { 'leo', 'ems', 'firefighter' }, -- job names or Qbox job types; must be on duty (Config.RequireOnDuty)
-    Range = 1500.0,       -- meters, like a tower
+    Range = 800.0,        -- meters, like a tower
     DeployTime = 6000,    -- ms progress bar to raise the mast
     MoveLimit = 15.0,     -- meters the vehicle can move before the repeater drops
     MaxPerPlayer = 1,
@@ -294,7 +297,7 @@ Config.Jammers = {
 Config.TowerPlacement = {
     Enabled = true,
     Admin = 'group.admin',   -- ace that may use /radiotowers
-    DefaultRange = 2000.0,
+    DefaultRange = 1000.0,
     DrawDistance = 600.0,    -- props spawn for players within this distance
     Props = {
         { model = 'prop_mobile_mast_1',      label = 'Cell mast (tall)' },
