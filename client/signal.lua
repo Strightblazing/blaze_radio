@@ -5,6 +5,19 @@
 local S = Config.Signal
 local state = Radio.state
 
+-- In-game strength edits (/radiotowers > Signal strength) sit on top of config.lua
+local S_CONFIG = { Bars = { S.Bars[1], S.Bars[2], S.Bars[3] }, InteriorPenalty = S.InteriorPenalty, VehicleBoost = S.VehicleBoost, EmergencyBoost = S.EmergencyBoost }
+local function applySignalEdits(v)
+    v = type(v) == 'table' and v or {}
+    S.Bars = (type(v.Bars) == 'table' and #v.Bars == 3) and { v.Bars[1], v.Bars[2], v.Bars[3] } or { S_CONFIG.Bars[1], S_CONFIG.Bars[2], S_CONFIG.Bars[3] }
+    S.InteriorPenalty = tonumber(v.InteriorPenalty) or S_CONFIG.InteriorPenalty
+    S.VehicleBoost = tonumber(v.VehicleBoost) or S_CONFIG.VehicleBoost
+    S.EmergencyBoost = tonumber(v.EmergencyBoost) or S_CONFIG.EmergencyBoost
+end
+applySignalEdits(GlobalState.blazeRadioSignal)
+AddStateBagChangeHandler('blazeRadioSignal', 'global', function(_, _, value) applySignalEdits(value) end)
+Radio.signalConfig = function() return S_CONFIG end
+
 local sig = {
     bars = 4,
     tower = nil,   -- short name of the tower you're linked to
@@ -33,12 +46,23 @@ local towerCache, jammerCache
 local function allTowers()
     if towerCache then return towerCache end
     local list = {}
-    for i = 1, #Config.Towers do list[#list + 1] = Config.Towers[i] end
+    local edits = GlobalState.blazeRadioBuiltin or {}
+    local down = GlobalState.blazeRadioDown or {}
+    for i = 1, #Config.Towers do
+        local c = Config.Towers[i]
+        local e = edits[c.label] or {}
+        if not e.off and not down['cfg:' .. c.label] then
+            list[#list + 1] = { label = c.label, short = c.short, coords = c.coords, range = tonumber(e.range) or c.range,
+                key = 'cfg:' .. c.label, builtin = true, configRange = c.range }
+        end
+    end
     for _, t in ipairs(GlobalState.blazeRadioTowers or {}) do
-        list[#list + 1] = { label = t.label, short = t.short, coords = vec3(t.x, t.y, t.z), range = t.range }
+        if not down['pl:' .. t.id] then
+            list[#list + 1] = { label = t.label, short = t.short, coords = vec3(t.x, t.y, t.z), range = t.range, key = 'pl:' .. t.id, id = t.id }
+        end
     end
     for _, r in ipairs(GlobalState.blazeRadioRepeaters or {}) do
-        list[#list + 1] = { label = 'Mobile repeater (' .. r.short .. ')', short = r.short, coords = vec3(r.x, r.y, 0.0), range = r.range, mobile = true }
+        list[#list + 1] = { label = 'Mobile repeater (' .. r.short .. ')', short = r.short, coords = vec3(r.x, r.y, 0.0), range = r.range, mobile = true, key = 'rp:' .. tostring(r.id) }
     end
     towerCache = list
     return list
@@ -60,6 +84,24 @@ end
 local function dropTowers() SetTimeout(0, function() towerCache = nil end) end
 AddStateBagChangeHandler('blazeRadioTowers', 'global', dropTowers)
 AddStateBagChangeHandler('blazeRadioRepeaters', 'global', dropTowers)
+AddStateBagChangeHandler('blazeRadioBuiltin', 'global', dropTowers)
+AddStateBagChangeHandler('blazeRadioDown', 'global', dropTowers)
+
+-- Sabotaged towers: seconds until it's back, or nil when it's up
+function Radio.towerDownFor(key)
+    local u = (GlobalState.blazeRadioDown or {})[key]
+    if not u then return nil end
+    return math.max(0, u - GetCloudTimeAsInt())
+end
+
+-- Built-in tower as shown in menus (also when off or down): range with edits, access spot
+function Radio.builtinTower(c)
+    local e = (GlobalState.blazeRadioBuiltin or {})[c.label] or {}
+    local a = e.access
+    return { label = c.label, short = c.short, coords = c.coords, range = tonumber(e.range) or c.range, configRange = c.range,
+        key = 'cfg:' .. c.label, builtin = true, off = e.off == true, edited = e.range ~= nil,
+        access = a and vec3(a.x, a.y, a.z) or c.coords, hasAccess = a ~= nil }
+end
 AddStateBagChangeHandler('blazeRadioJammers', 'global', function() SetTimeout(0, function() jammerCache = nil end) end)
 
 -- Jamming at pos: 'jammed' inside an active jammer, 'fringe' just outside it, nil when clear
@@ -77,6 +119,14 @@ end
 Radio.jamAt = jamAt
 
 -- Returns strength 0-1, the tower giving it, the nearest tower + flat distance (for /radiosignal), and the jam state
+local function rangeBoost()
+    local veh = cache.vehicle
+    if veh and veh ~= 0 then
+        return GetVehicleClass(veh) == 18 and S.EmergencyBoost or S.VehicleBoost
+    end
+    return 1.0
+end
+
 local function measure()
     local ped = cache.ped
     local pos = GetEntityCoords(ped)
@@ -84,11 +134,7 @@ local function measure()
     local jam = jamAt(pos)
     if jam == 'jammed' then return 0.0, nil, nil, 0, jam end
 
-    local boost = 1.0
-    local veh = cache.vehicle
-    if veh and veh ~= 0 then
-        boost = GetVehicleClass(veh) == 18 and S.EmergencyBoost or S.VehicleBoost
-    end
+    local boost = rangeBoost()
 
     local towers = allTowers()
     local best, bestTower = 0.0, nil
@@ -152,7 +198,7 @@ local function restore(silent)
 end
 
 function Radio.refreshSignal()
-    local bars, tower, jam
+    local bars, tower, jam, towerKey
     if not S.Enabled then
         bars, tower = 4, nil
     elseif channelIgnoresTowers(state.channel) then
@@ -162,6 +208,11 @@ function Radio.refreshSignal()
         local strength, t, _, _, j = measure()
         jam = j
         bars, tower = barsFor(strength), j == 'jammed' and 'JAMMED' or (t and t.short or nil)
+        towerKey = j ~= 'jammed' and t and t.key or nil
+    end
+    if towerKey ~= sig.towerKey then
+        sig.towerKey = towerKey
+        LocalPlayer.state:set('radioTower', towerKey, true)
     end
     local jammed = jam == 'jammed'
     if jammed ~= sig.jammed then sig.jammed = jammed; sig.sent = false end
@@ -238,6 +289,18 @@ CreateThread(function()
         Wait(active and S.Interval or 2000)
     end
 end)
+
+-- Signal you'd get from one tower where you stand (tower info screens): strength 0-1, bars, flat distance
+function Radio.towerStrength(t)
+    local ped = cache.ped
+    local pos = GetEntityCoords(ped)
+    local d = #(pos.xy - t.coords.xy)
+    local s = 1.0 - d / (t.range * rangeBoost())
+    if s > 0 and GetInteriorFromEntity(ped) ~= 0 then s = s - S.InteriorPenalty end
+    if s < 0 then s = 0.0 end
+    return s, barsFor(s), d
+end
+Radio.linkedTowerKey = function() return sig.towerKey end
 
 -- for the signal finder (client/finder.lua)
 Radio.measureSignal = function() return measure() end

@@ -26,6 +26,9 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Talkaround: with no tower signal (and no jammer), radios still reach each other directly within 400 m on the same channel, with static. The screen shows `TALKAROUND`.
 - Unit locations: on channels with `blips = true` (the LEO, fire and EMS channels by default), members see each other on the map with call signs and heading.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
+- In-game tower editing (`/radiotowers`): change any tower's range, turn built-in towers off, set where people reach them, and tune signal strength (bar levels, building penalty, vehicle boosts). Saved in the database; config.lua stays as it is and "Reset to config.lua" undoes it.
+- Tower info: open a tower in `/radiotowers` or target one (ox_target) to see its status, your signal from it where you stand, distance and range, whether you're linked to it, and how many radios are linked right now.
+- Tower sabotage: civilians with a `tower_toolkit` target a tower, pass a skill check and take it offline for 10 minutes. Police get an alarm and a blip, police and mechanics can repair it early on the spot, and there's a cooldown per tower and per player.
 - The radio is an `ox_inventory` item. Players who drop, store or lose it are disconnected from the channel.
 
 ## Install
@@ -52,6 +55,13 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
        description = 'Blocks radio signals nearby',
        client = { export = 'blaze_radio.useJammer' },
    },
+   ['tower_toolkit'] = {
+       label = 'Tower Toolkit',
+       weight = 1500,
+       stack = true,
+       close = true,
+       description = 'Bolt cutters and a panel key. Not for honest work.',
+   },
    ['radio_battery'] = {
        label = 'Radio Battery',
        weight = 150,
@@ -67,7 +77,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
    ```
 5. Stop any other radio resource (for example qbx_radio or mm_radio).
 
-The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatically on first start. `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
+The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tables are created automatically on first start. `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
 
 ## Controls
 | Key / command | What it does |
@@ -93,7 +103,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 | `/radiosignal` | Signal finder on or off (beeps, meter, sweep) |
 | `/radiosignal info` | Text report: your bars, linked tower, nearest tower and coordinates |
 | `/repeater` | Raise or lower the mobile repeater (driver seat of a command vehicle) |
-| `/radiotowers` | Admin: place, list, teleport to and delete towers. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
+| `/radiotowers` | Admin: place, edit, teleport to and delete towers, change built-in tower ranges, on/off and access spots, change signal strength, bring sabotaged towers back. Placing: aim at a roof, mouse wheel rotates (Shift = fine), Page Up/Down raises or lowers, Enter places, Backspace cancels |
 
 ## Configuration (`config.lua`)
 - `Config.Channels`: labels, allowed jobs (job names or Qbox job types such as `leo` and `ems`), `encrypted`, `ignoreTowers` for channels that work anywhere, and `scan` for extra jobs that may listen in with scan mode.
@@ -107,6 +117,7 @@ The `blaze_radio_profiles` and `blaze_radio_towers` tables are created automatic
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
 - `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.Sabotage`: on or off, the item, who can't sabotage, how long a tower stays down, cooldowns, the skill check, who gets the alarm and who can repair.
 - `Config.SignalFinder`: on or off, beeps, the sweep (angle and speed), timeout, and the animation (Pazeee "bad signal" style or the GTA fallback). Off = `/radiosignal` shows a text report instead.
 - `Config.HoldAnim`: on or off, and the animation and prop shown while the radio is open.
 - `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.

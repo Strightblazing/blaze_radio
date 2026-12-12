@@ -256,6 +256,404 @@ lib.callback.register('blaze_radio:towers:delete', function(src, id)
     return false, 'Tower not found.'
 end)
 
+---------------------------------------------------------------------
+-- In-game edits (saved in blaze_radio_settings, config.lua is never changed):
+--   builtin = { [tower label] = { range = m, off = true } }  -- Config.Towers changes
+--   signal  = { Bars = {4,3,2}, InteriorPenalty, VehicleBoost, EmergencyBoost } -- Config.Signal changes
+---------------------------------------------------------------------
+local edits = { builtin = {}, signal = {} }
+
+local function saveEdit(key)
+    MySQL.query.await('INSERT INTO blaze_radio_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)',
+        { key, json.encode(edits[key]) })
+end
+
+local function publishEdits()
+    GlobalState.blazeRadioBuiltin = edits.builtin
+    GlobalState.blazeRadioSignal = edits.signal
+end
+
+MySQL.ready(function()
+    MySQL.query.await([[
+        CREATE TABLE IF NOT EXISTS `blaze_radio_settings` (
+            `key` VARCHAR(64) NOT NULL,
+            `value` LONGTEXT NOT NULL,
+            PRIMARY KEY (`key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]])
+    for _, row in ipairs(MySQL.query.await('SELECT `key`, `value` FROM blaze_radio_settings') or {}) do
+        if edits[row.key] then
+            local ok, v = pcall(json.decode, row.value)
+            if ok and type(v) == 'table' then edits[row.key] = v end
+        end
+    end
+    publishEdits()
+end)
+
+local function builtinByLabel(label)
+    for i = 1, #Config.Towers do
+        if Config.Towers[i].label == label then return Config.Towers[i] end
+    end
+end
+
+-- data: { range = number } | { off = bool } | { reset = true }
+lib.callback.register('blaze_radio:towers:builtinSet', function(src, label, data)
+    if not isAdmin(src) or type(data) ~= 'table' then return false, 'Not allowed.' end
+    local t = builtinByLabel(label)
+    if not t then return false, 'Tower not found.' end
+    local e = edits.builtin[label] or {}
+    local what
+    if data.reset then
+        e, what = nil, 'Reset to config.lua'
+    else
+        if data.range ~= nil then
+            local r = tonumber(data.range)
+            if not r or r < 100 or r > 10000 then return false, 'Range must be 100 to 10000 m.' end
+            -- back to the config value = no change stored
+            if math.floor(r + 0.5) == math.floor(t.range + 0.5) then e.range = nil else e.range = math.floor(r + 0.5) end
+            what = ('Range %d m (config %d m)'):format(math.floor(r + 0.5), math.floor(t.range))
+        end
+        if data.off ~= nil then
+            e.off = data.off == true or nil
+            what = data.off and 'Turned off' or 'Turned on'
+        end
+        if data.access then
+            local p = GetEntityCoords(GetPlayerPed(src))
+            e.access = { x = p.x, y = p.y, z = p.z }
+            what = ('Access spot set at %.1f, %.1f, %.1f'):format(p.x, p.y, p.z)
+        end
+        if not next(e) then e = nil end
+    end
+    edits.builtin[label] = e
+    saveEdit('builtin')
+    publishEdits()
+    Logs.log('tower', src, ('Built-in tower "%s": %s.'):format(label, what or 'changed'), { Tower = label })
+    return true
+end)
+
+-- data: { label, short, range }
+lib.callback.register('blaze_radio:towers:edit', function(src, id, data)
+    if not isAdmin(src) or type(data) ~= 'table' then return false, 'Not allowed.' end
+    id = tonumber(id)
+    for i = 1, #towers do
+        local t = towers[i]
+        if t.id == id then
+            local label = cleanText(data.label, 64) or t.label
+            local short = (cleanText(data.short, 12) or t.short):upper()
+            local range = tonumber(data.range) or t.range
+            if range < 100 or range > 10000 then return false, 'Range must be 100 to 10000 m.' end
+            MySQL.update.await('UPDATE blaze_radio_towers SET label = ?, short = ?, `range` = ? WHERE id = ?', { label, short, range, id })
+            local old = t.range
+            t.label, t.short, t.range = label, short, range
+            publishTowers()
+            Logs.log('tower', src, ('Edited tower "%s".'):format(label), { Tower = id, Range = ('%d m (was %d m)'):format(range, old) })
+            return true
+        end
+    end
+    return false, 'Tower not found.'
+end)
+
+-- data: { Bars = {b4, b3, b2}, InteriorPenalty, VehicleBoost, EmergencyBoost } or { reset = true }
+lib.callback.register('blaze_radio:towers:signalSet', function(src, data)
+    if not isAdmin(src) or type(data) ~= 'table' then return false, 'Not allowed.' end
+    if data.reset then
+        edits.signal = {}
+    else
+        local b = data.Bars
+        local function num(v, lo, hi) v = tonumber(v); return v and v >= lo and v <= hi and v or nil end
+        local b4, b3, b2 = b and num(b[1], 0.02, 1), b and num(b[2], 0.02, 1), b and num(b[3], 0.01, 1)
+        if not (b4 and b3 and b2 and b4 > b3 and b3 > b2) then return false, 'Bars must go 4 > 3 > 2.' end
+        local ip, vb, eb = num(data.InteriorPenalty, 0, 1), num(data.VehicleBoost, 0.5, 3), num(data.EmergencyBoost, 0.5, 3)
+        if not (ip and vb and eb) then return false, 'A value is out of range.' end
+        edits.signal = { Bars = { b4, b3, b2 }, InteriorPenalty = ip, VehicleBoost = vb, EmergencyBoost = eb }
+    end
+    saveEdit('signal')
+    publishEdits()
+    Logs.log('tower', src, data.reset and 'Signal strength reset to config.lua.' or 'Changed signal strength settings.', next(edits.signal) and {
+        Bars = ('4: %d%% · 3: %d%% · 2: %d%%'):format(edits.signal.Bars[1] * 100, edits.signal.Bars[2] * 100, edits.signal.Bars[3] * 100),
+        Buildings = ('-%d%%'):format(edits.signal.InteriorPenalty * 100),
+        Boosts = ('vehicle x%.2f · emergency x%.2f'):format(edits.signal.VehicleBoost, edits.signal.EmergencyBoost),
+    } or nil)
+    return true
+end)
+
+-- tower info: how many players are linked to a tower key right now
+lib.callback.register('blaze_radio:towers:linked', function(src, key)
+    if type(key) ~= 'string' then return 0 end
+    local n = 0
+    for _, p in ipairs(GetPlayers()) do
+        if Player(tonumber(p)).state.radioTower == key then n = n + 1 end
+    end
+    return n
+end)
+
+lib.callback.register('blaze_radio:towers:isAdmin', function(src) return isAdmin(src) end)
+
+---------------------------------------------------------------------
+-- Tower sabotage (Config.Sabotage)
+--   GlobalState.blazeRadioDown = { [tower key] = unix time it comes back }
+---------------------------------------------------------------------
+local SB = Config.Sabotage or {}
+local down, towerCooldown, playerCooldown = {}, {}, {}
+
+local function publishDown()
+    local out = {}
+    for key, d in pairs(down) do out[key] = d.untilT end
+    GlobalState.blazeRadioDown = out
+end
+publishDown()
+
+local function jobIn(job, list)
+    if not job or not list then return false end
+    for i = 1, #list do
+        if job.name == list[i] or (job.type and job.type == list[i]) then return true end
+    end
+    return false
+end
+
+-- key -> { label, coords } ('cfg:<label>' built-in, 'pl:<id>' placed)
+local function towerByKey(key)
+    if type(key) ~= 'string' then return nil end
+    local label = key:match('^cfg:(.+)
+lib.addCommand('radiotowers', {
+    help = 'Place and manage radio towers',
+    restricted = T.Admin,
+}, function(src)
+    if not T.Enabled then return notify(src, 'Tower placement is turned off.', 'error') end
+    TriggerClientEvent('blaze_radio:client:towerMenu', src)
+end)
+
+---------------------------------------------------------------------
+-- Watchdog: repeaters that moved / lost their engine / vanished, owners who left the job, dead jammer batteries
+---------------------------------------------------------------------
+CreateThread(function()
+    while true do
+        Wait(2000)
+        for netId, r in pairs(repeaters) do
+            if not DoesEntityExist(r.veh) then
+                dropRepeater(netId, 'Mobile repeater lost: the vehicle is gone.')
+            elseif #(GetEntityCoords(r.veh) - r.coords) > R.MoveLimit then
+                dropRepeater(netId, 'Mobile repeater went down: the vehicle moved.')
+            elseif not GetIsVehicleEngineRunning(r.veh) then
+                dropRepeater(netId, 'Mobile repeater went down: the engine is off.')
+            else
+                local p = playerOf(r.owner)
+                if not p or not Config.JobInList(p.PlayerData.job, R.Jobs) then
+                    dropRepeater(netId, 'Mobile repeater shut down: you went off duty.')
+                end
+            end
+        end
+
+        local now, changed = os.time(), false
+        for id, j in pairs(jammers) do
+            if not DoesEntityExist(j.obj) then
+                jammers[id] = nil
+                changed = true
+            elseif not j.active and now >= j.expires + 900 then
+                removeJammer(id) -- dead jammers clean up after 15 minutes
+            elseif j.active and now >= j.expires then
+                j.active = false
+                changed = true
+                if GetPlayerPed(j.owner) ~= 0 then notify(j.owner, 'Your jammer\'s battery died.', 'warning') end
+                Logs.log('jammer', nil, 'A radio jammer\'s battery died.', { Jammer = id, Owner = j.citizenid })
+            end
+        end
+        if changed then publishJammers() end
+    end
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    for netId, r in pairs(repeaters) do
+        if r.owner == src then dropRepeater(netId) end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for _, j in pairs(jammers) do
+        if DoesEntityExist(j.obj) then DeleteEntity(j.obj) end
+    end
+    for _, r in pairs(repeaters) do
+        if DoesEntityExist(r.veh) then Entity(r.veh).state:set('blazeRepeater', nil, true) end
+    end
+    GlobalState.blazeRadioRepeaters = {}
+    GlobalState.blazeRadioJammers = {}
+end)
+
+publishRepeaters()
+publishJammers()
+)
+    if label then
+        local t = builtinByLabel(label)
+        if not t then return nil end
+        local e = edits.builtin[label]
+        if e and e.off then return nil end
+        local a = e and e.access
+        return { label = t.label, coords = a and vec3(a.x, a.y, a.z) or t.coords }
+    end
+    local id = tonumber(key:match('^pl:(%d+)
+lib.addCommand('radiotowers', {
+    help = 'Place and manage radio towers',
+    restricted = T.Admin,
+}, function(src)
+    if not T.Enabled then return notify(src, 'Tower placement is turned off.', 'error') end
+    TriggerClientEvent('blaze_radio:client:towerMenu', src)
+end)
+
+---------------------------------------------------------------------
+-- Watchdog: repeaters that moved / lost their engine / vanished, owners who left the job, dead jammer batteries
+---------------------------------------------------------------------
+CreateThread(function()
+    while true do
+        Wait(2000)
+        for netId, r in pairs(repeaters) do
+            if not DoesEntityExist(r.veh) then
+                dropRepeater(netId, 'Mobile repeater lost: the vehicle is gone.')
+            elseif #(GetEntityCoords(r.veh) - r.coords) > R.MoveLimit then
+                dropRepeater(netId, 'Mobile repeater went down: the vehicle moved.')
+            elseif not GetIsVehicleEngineRunning(r.veh) then
+                dropRepeater(netId, 'Mobile repeater went down: the engine is off.')
+            else
+                local p = playerOf(r.owner)
+                if not p or not Config.JobInList(p.PlayerData.job, R.Jobs) then
+                    dropRepeater(netId, 'Mobile repeater shut down: you went off duty.')
+                end
+            end
+        end
+
+        local now, changed = os.time(), false
+        for id, j in pairs(jammers) do
+            if not DoesEntityExist(j.obj) then
+                jammers[id] = nil
+                changed = true
+            elseif not j.active and now >= j.expires + 900 then
+                removeJammer(id) -- dead jammers clean up after 15 minutes
+            elseif j.active and now >= j.expires then
+                j.active = false
+                changed = true
+                if GetPlayerPed(j.owner) ~= 0 then notify(j.owner, 'Your jammer\'s battery died.', 'warning') end
+                Logs.log('jammer', nil, 'A radio jammer\'s battery died.', { Jammer = id, Owner = j.citizenid })
+            end
+        end
+        if changed then publishJammers() end
+    end
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    for netId, r in pairs(repeaters) do
+        if r.owner == src then dropRepeater(netId) end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for _, j in pairs(jammers) do
+        if DoesEntityExist(j.obj) then DeleteEntity(j.obj) end
+    end
+    for _, r in pairs(repeaters) do
+        if DoesEntityExist(r.veh) then Entity(r.veh).state:set('blazeRepeater', nil, true) end
+    end
+    GlobalState.blazeRadioRepeaters = {}
+    GlobalState.blazeRadioJammers = {}
+end)
+
+publishRepeaters()
+publishJammers()
+))
+    for i = 1, #towers do
+        if towers[i].id == id then return { label = towers[i].label, coords = vec3(towers[i].x, towers[i].y, towers[i].z) } end
+    end
+end
+
+local function nearTower(src, t, extra)
+    return #(GetEntityCoords(GetPlayerPed(src)) - t.coords) <= (SB.TargetDistance or 2.5) + (extra or 12.0)
+end
+
+local function sabotageCheck(src, key)
+    if not SB.Enabled then return nil, 'Sabotage is off.' end
+    local t = towerByKey(key)
+    if not t then return nil, 'Not a tower.' end
+    if not nearTower(src, t) then return nil, 'Too far from the tower.' end
+    local player = playerOf(src)
+    if not player then return nil, 'Not loaded.' end
+    if jobIn(player.PlayerData.job, SB.BlockedJobs) then return nil, 'You can\'t do that in your job.' end
+    if (exports.ox_inventory:Search(src, 'count', SB.Item) or 0) < 1 then return nil, 'You need the right tools.' end
+    local now = os.time()
+    if down[key] then return nil, 'This tower is already down.' end
+    if towerCooldown[key] and towerCooldown[key] > now then return nil, 'This tower was just repaired. The crew is still around.' end
+    local cid = player.PlayerData.citizenid
+    if playerCooldown[cid] and playerCooldown[cid] > now then
+        return nil, ('Lay low for a while (%d min).'):format(math.ceil((playerCooldown[cid] - now) / 60))
+    end
+    return t, player
+end
+
+lib.callback.register('blaze_radio:sabotage:can', function(src, key)
+    local t, err = sabotageCheck(src, key)
+    if not t then return false, err end
+    return true
+end)
+
+lib.callback.register('blaze_radio:sabotage:done', function(src, key)
+    local t, player = sabotageCheck(src, key)
+    if not t then return false, player end
+    if SB.RemoveItem and not exports.ox_inventory:RemoveItem(src, SB.Item, 1) then return false, 'You need the right tools.' end
+    local now = os.time()
+    down[key] = { untilT = now + (SB.Duration or 600), label = t.label }
+    playerCooldown[player.PlayerData.citizenid] = now + (SB.PlayerCooldown or 900)
+    publishDown()
+
+    -- alert (like a real site alarm)
+    if SB.AlertJobs then
+        for _, p in pairs(exports.qbx_core:GetQBPlayers()) do
+            local job = p.PlayerData.job
+            if Config.JobInList(job, SB.AlertJobs) then
+                TriggerClientEvent('blaze_radio:client:towerAlert', p.PlayerData.source, { label = t.label, coords = t.coords })
+            end
+        end
+    end
+    Logs.log('tower', src, ('Sabotaged tower "%s" (down %d min).'):format(t.label, math.floor((SB.Duration or 600) / 60)), {
+        Tower = key, Coords = ('%.1f, %.1f, %.1f'):format(t.coords.x, t.coords.y, t.coords.z),
+    })
+    return true, SB.Duration or 600
+end)
+
+-- bring it back early: admins from anywhere, repair jobs on the spot
+lib.callback.register('blaze_radio:sabotage:repair', function(src, key)
+    if not down[key] then return false, 'This tower isn\'t down.' end
+    local admin = isAdmin(src)
+    if not admin then
+        local player = playerOf(src)
+        if not player or not Config.JobInList(player.PlayerData.job, SB.RepairJobs) then return false, 'Not allowed.' end
+        local t = towerByKey(key)
+        if not t or not nearTower(src, t) then return false, 'Too far from the tower.' end
+    end
+    local label = down[key].label
+    down[key] = nil
+    towerCooldown[key] = os.time() + (SB.Cooldown or 1800)
+    publishDown()
+    Logs.log('tower', src, ('Brought tower "%s" back online.'):format(label), { Tower = key })
+    return true
+end)
+
+CreateThread(function()
+    while true do
+        Wait(5000)
+        local now, changed = os.time(), false
+        for key, d in pairs(down) do
+            if now >= d.untilT then
+                down[key] = nil
+                towerCooldown[key] = now + (SB.Cooldown or 1800)
+                changed = true
+                Logs.log('tower', nil, ('Tower "%s" is back online.'):format(d.label), { Tower = key })
+            end
+        end
+        if changed then publishDown() end
+    end
+end)
+
 lib.addCommand('radiotowers', {
     help = 'Place and manage radio towers',
     restricted = T.Admin,

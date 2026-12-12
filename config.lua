@@ -294,6 +294,30 @@ Config.Jammers = {
     Placed towers: admins place GTA props as towers with /radiotowers. They're saved in the
     blaze_radio_towers table and work like Config.Towers. Any GTA model name works; these show in the picker.
 ]]
+--[[
+    Tower sabotage: civilians with the item use ox_target on a tower (placed tower props, or the access spot of a
+    built-in tower), pass a skill check and take it offline for everyone. Radios linked to it lose that tower
+    (other towers in range, repeaters and talkaround still work). Admins can set each built-in tower's access spot
+    in game (/radiotowers > Built-in towers > a tower > Set access spot here).
+]]
+Config.Sabotage = {
+    Enabled = true,
+    Item = 'tower_toolkit',          -- needed to sabotage (add it to ox_inventory)
+    RemoveItem = true,               -- used up when the sabotage works
+    BlockedJobs = { 'leo', 'ems', 'firefighter' }, -- these can't sabotage (job names or Qbox types)
+    Duration = 600,                  -- seconds the tower is down
+    Cooldown = 1800,                 -- seconds after it comes back before it can be hit again
+    PlayerCooldown = 900,            -- seconds between sabotages by the same player
+    Time = 12000,                    -- ms of work after the skill check
+    SkillCheck = { 'easy', 'medium', 'medium', 'hard' },
+    SkillKeys = { 'w', 'a', 's', 'd' },
+    TargetDistance = 2.5,
+    AlertJobs = { 'leo' },           -- get an alert and a blip when a tower goes down (nil = nobody)
+    AlertBlip = { sprite = 459, colour = 1, scale = 1.1, seconds = 120 },
+    RepairJobs = { 'leo', 'mechanic' }, -- can bring a sabotaged tower back early on the spot (admins always can)
+    RepairTime = 15000,
+}
+
 Config.TowerPlacement = {
     Enabled = true,
     Admin = 'group.admin',   -- ace that may use /radiotowers
