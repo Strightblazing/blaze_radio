@@ -610,7 +610,7 @@ function renderScreen() {
     const on = !!s.power || ui.entry !== null || !!s.batteryDead;
     el.tft.classList.toggle('off', !on);
     el.tft.classList.toggle('pending', !!s.pending);
-    // APX style: zone on top, the channel number big, the name under it
+    // Classic style: zone on top, the channel number big, the name under it
     el.zone.textContent = s.power ? `ZONE · ${(s.zone || 'CELLTOWA').toUpperCase()}${s.preset ? ` · P${s.preset}` : ''}` : 'NO CHANNEL';
     el.num.textContent = s.power ? padChannel(s.channel) : '--';
     renderFavStar();
@@ -687,8 +687,12 @@ function renderCards() {
     $('c-preset').textContent = s.power && s.preset ? 'P' + s.preset : '';
     $('c-zone').textContent = s.power ? `${(s.zone || 'CellTowa')} zone` : (s.batteryDead ? 'Battery dead' : 'Standby');
     const lab = $('c-label');
-    lab.textContent = s.power ? (s.label || 'Channel ' + s.channel) : (s.batteryDead ? 'No power' : 'Radio off');
-    fitBox(lab, 22, 15, 2);
+    const labText = s.power ? (s.label || 'Channel ' + s.channel) : (s.batteryDead ? 'No power' : 'Radio off');
+    if (lab.textContent !== labText || !lab.dataset.fit) { // measuring forces a layout: only when the name changes
+        lab.textContent = labText;
+        fitBox(lab, 22, 15, 2);
+        if (lab.clientWidth) lab.dataset.fit = '1';
+    }
     const fav = $('c-fav');
     fav.classList.toggle('hidden', !s.power); fav.classList.toggle('on', !!s.fav); fav.textContent = s.fav ? '★' : '☆';
     $('c-lock').classList.toggle('hidden', !(s.power && s.encrypted));
@@ -700,6 +704,7 @@ function renderCards() {
 }
 // the clock in the status bar (Cards style)
 function tickClock() {
+    if (!ui.open && !el.radio.classList.contains('open')) return; // put away: skip
     const c = $('st-clock');
     if (c) { const d = new Date(); c.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
 }
@@ -1220,6 +1225,7 @@ function applyDisplay() {
     const tft = el.tft;
     tft.classList.toggle('light', display.mode === 'light');
     tft.classList.toggle('cards', display.style === 'cards');
+    const cl = $('c-label'); if (cl) delete cl.dataset.fit; // re-measure after a style switch
     const sty = $('menu-style'); if (sty) sty.textContent = display.style === 'cards' ? 'Style: Cards' : 'Style: Classic';
     const cs = $('menu-case'); if (cs) cs.textContent = display.case === 'lime' ? 'Case: Lime' : 'Case: Black';
     const qm = $('c-q-mode'); if (qm) qm.textContent = display.mode === 'light' ? 'Day' : 'Night';
@@ -1665,6 +1671,8 @@ layoutBar.addEventListener('click', (e) => {
 function openRadio(screen) {
     if (screen) ui.screen = screen;
     ui.open = true;
+    tickClock();
+    const cl = $('c-label'); if (cl) delete cl.dataset.fit;
     renderScreen();
     checkBoot();
     el.radio.classList.add('open');

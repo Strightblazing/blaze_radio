@@ -1,14 +1,17 @@
 # blaze_radio
 
-A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the CellTowa **TX-9**, a black touch handheld with an APX-style screen, with a live member HUD, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
+A handheld radio for **Qbox** servers, built on **pma-voice**. Players carry the CellTowa **TX-9**, a touch handheld with a card-style screen, a live member list, job-locked encrypted channels, and signal coverage from repeater towers across San Andreas.
 
 Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voice`. Notifications go through `lib.notify`.
 
 ## Features
-- One handheld for everyone: the TX-9. Black touch case with a big black-glass screen in the APX style: zone, a big channel number and the channel name on top, the talk banner, who is on the channel (talkers lit green), four touch tiles (Scan, Presets, Channel, Signal) and LIST / MENU soft keys, the oval button under the screen as Back, the channel name always shows whole (it shrinks, then wraps onto two lines), two working knobs on top with the orange emergency button between them, and a status LED in the window on the right of the top bezel (red: you transmit; green: someone talks; blinking green: talk on a scanned channel; red/orange flash: emergency; amber breathing: charging; green: charged; amber blink: low battery; fast red blink: critical battery; slow green blink: on and idle). MENU > Settings switches the screen between dark and light mode, sets the brightness (5 steps, saved per player) and has Power off (the volume knob also clicks the radio off and on). Menu pages fill the screen (bigger rows on short pages) and the Channel page has an on-screen number pad. The Blaze Scriptworks flame mark is pressed into the round emblem in the case colour. The case image comes from mm_radio (GPL-3.0). When the radio powers on, the LED sweeps once through the rainbow.
+- One handheld for everyone: the TX-9, a touch case with two working knobs on top (channel and volume / on-off), the orange emergency button between them, a round power button with an LED ring, a status LED, and the oval key under the screen as Back. Black by default, lime for fire and EMS. The Blaze Scriptworks flame mark is pressed into the round emblem. The case image comes from mm_radio (GPL-3.0).
+- Cards screen (the default): a status bar with the time, a My unit card, the channel card (channel number, zone, the full channel name, a favourite star, a lock when encrypted, and the talk line with a coloured edge: green when someone talks, red when you talk, orange for an emergency), the Scan / Preset / CH / Signal tiles, who is on the channel (talkers lit green, the list scrolls), and a Night / Brightness / Settings row above the LIST / MENU keys. The Classic screen (a big channel number and name, black glass) is one tap away in Settings.
+- Status LED (the window on the right of the top bezel) and the power ring show the same state: red when you transmit, green when someone talks, blinking green for talk on a scanned channel, red/orange flash for an emergency, amber breathing while charging, amber / fast red blinks for low / critical battery, a slow green blink when idle, and a rainbow sweep when the radio powers on. The lit part of the power ring is the battery left.
+- MENU > Settings: Style (Cards / Classic), Case (Black / Lime), dark or light mode, brightness (5 steps) and Power off. Saved per player. Menu pages fill the screen and the Channel page has an on-screen number pad.
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
-- Screen style and case colour (MENU > Settings): **Style** switches between Cards (the default, `Config.ScreenStyle`) and Classic (stacked cards: My unit, the channel card with zone, name, star, lock and the talk line, the tiles, who is on the channel, and a Night / Brightness / Settings row; the status bar shows the time). **Case** switches the frame between black and lime; until a player picks, they get their job's colour from `Config.CaseColor` (fire and EMS: lime). Saved per player.
+- Defaults for players who have not picked yet: `Config.ScreenStyle` (Cards) and `Config.CaseColor` (per job: fire and EMS get lime).
 - Radio list editor (MENU > Radio list): opens right on the member list outside the radio. Drag it to move it, scroll on it or use the slider to resize it (50-150%), pick how many rows (3-30), show or hide it, Reset, Done. Saved per player.
 - Power button: the round key on the left of the top bezel. Tap to turn the radio on, hold to turn it off. Its LED ring follows the status LED (colour and blink) and the lit part of the ring is the battery left.
 - Channel list (CH tile or MENU > Channels): every channel you can join, with how many people are on each. Tap one to join it. Tap ☆ to favourite it (★ FAV tab), or tap the star next to the channel number on the home screen. Favourites are saved per character; the first time, your job's channels start starred. "Enter a number" at the bottom still lets you type any channel.
@@ -17,7 +20,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Channels 1 to 500, with decimals allowed (for example 3.5).
 - Job-locked channels, enforced on the server with pma-voice's `addChannelCheck`. Players are dropped from a locked channel when they go off duty or lose the job.
 - A live HUD (top right) that lists who's on the channel. Each member's dot lights up while they talk, and the radio screen shows `RX: <call sign>`.
-- Channel presets on keypad keys 1–9, saved per character.
+- Channel presets in slots 1–9 (number keys or the PRESET tile), saved per character.
 - Scan mode: listen to your preset channels while you stay on your own. When someone talks on a scanned channel you hear them (radio effect) and the screen shows who and where. Push-to-talk always goes to your own channel. Locked channels can only be scanned by jobs allowed on them, or by jobs in that channel's `scan` list (by default EMS/fire can listen to Police Ops 1, and police can listen to EMS Ops 1).
 - Radio nicknames, saved in the database. Call signs come from the Qbox `callsign` metadata.
 - Tower coverage: the radio links to the nearest of 8 lore repeater sites. A weak signal brings static and choppy audio. With no signal you can't transmit or hear the channel. Buildings, tunnels and water cut the signal too.
@@ -30,7 +33,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Talkaround: with no tower signal (and no jammer), radios still reach each other directly within 400 m on the same channel, with static. The screen shows `TALKAROUND`.
 - Unit locations: on channels with `blips = true` (the LEO, fire and EMS channels by default), members see each other on the map with call signs and heading.
 - Placed towers: admins put GTA masts and dishes on any building with `/radiotowers`. They're saved in the database and work like the built-in towers.
-- Channel builder (`/radiochannels`): add, edit, renumber and remove channels, pick which jobs can join or only listen with scan, encryption, unit blips and tower-free channels. Set default keypad presets per job (and send them to everyone on duty now). Saved in the database and applied live, including the pma-voice channel locks. config.lua stays as it is; anything can be reset to it.
+- Channel builder (`/radiochannels`): add, edit, renumber and remove channels, pick which jobs can join or only listen with scan, encryption, unit blips and tower-free channels. Set default presets per job (and send them to everyone on duty now). Saved in the database and applied live, including the pma-voice channel locks. config.lua stays as it is; anything can be reset to it.
 - Base stations: desk radios admins place in stations (`/radiochannels` > Base stations) with any GTA prop. Use one with ox_target (Use base station): no handheld or battery needed, always full signal, works when towers are down. A console menu switches between the station's channels and shows who is on. Walk away and you go back to your handheld's channel. Room speaker: people near the desk hear its channel quietly without a radio. Antenna: each base station is a small tower (500 m by default). Standing near one charges your handheld.
 - In-game tower editing (`/radiotowers`): change any tower's range, turn built-in towers off, set where people reach them, and tune signal strength (bar levels, building penalty, vehicle boosts). Saved in the database; config.lua stays as it is and "Reset to config.lua" undoes it.
 - Tower info: open a tower in `/radiotowers` or target one (ox_target) to see its status, your signal from it where you stand, distance and range, whether you're linked to it, and how many radios are linked right now.
@@ -83,7 +86,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
    ```
 5. Stop any other radio resource (for example qbx_radio or mm_radio).
 
-The `blaze_radio_profiles`, `blaze_radio_towers` and `blaze_radio_settings` tables are created automatically on first start. `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
+The `blaze_radio_profiles`, `blaze_radio_towers`, `blaze_radio_stations` and `blaze_radio_settings` tables are created automatically on first start (no SQL to run). `/radiotowers` is for `group.admin` (change `Config.TowerPlacement.Admin`).
 
 ## Default channels
 | Channel | Name | Who can join |
@@ -111,14 +114,15 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 | pma-voice radio key | Push to talk (unchanged) |
 | **Channel knob** (scroll, drag or click a side; or arrow keys) | Step through channels you're allowed on. While the radio is off it only sets the channel it turns on to |
 | **On / off / volume knob** (scroll, drag or click a side) | Volume 1 to 10 (saved), with a volume bar on the screen. Down past 1 clicks the radio off; up while off turns it on |
-| **Hold 1–9** (keypad or number keys) | Save the current channel as a preset in that slot (a green dot marks saved keys) |
-| **Tap 1–9** | Jump to that preset. On an empty key, it starts typing a channel instead |
-| **Keypad** (or number keys) | Type a channel and press **#** / **OK** / Enter. Start with **#** to type a channel that begins with a saved key. **✱** is the decimal point (# 3 ✱ 5 # = CH 3.5) |
-| **MENU** | Presets (jump or clear), scan, channel, nickname, talk style, move / resize, or power off. ▲ / ▼ and **OK** move through it |
-| Left softkey (•) | Show or hide the member list on the HUD |
-| Middle softkey (••) | Scan on or off |
-| Right softkey (•••) | MENU |
-| Side keys by the 4-way (○ / ● …) | Home (closes the menu or clears typing), scan, list, menu, depending on the model |
+| **Power button** (round key, left of the top bezel) | Tap to turn the radio on; hold it to turn it off |
+| **Hold 1–9** (number keys) | Save the current channel as a preset in that slot |
+| **Tap 1–9** | Jump to that preset. On an empty slot, it starts typing a channel instead |
+| **Number keys** | Type a channel and press Enter (**.** for decimals: 3.5). The Channel page also has an on-screen number pad |
+| **Tiles** | SCAN (on / off), PRESET (preset list), CH (channel list with favourites), SIGNAL (signal finder game) |
+| **LIST** | Show or hide the member list outside the radio |
+| **MENU** | Presets, Scan, Channels, Nickname, Signal finder, Talk style, Settings, Radio list, Move / resize. ▲ / ▼ and Enter move through it |
+| **Back** (oval key under the screen) | One step back: menu page, menu, then clears a typed channel |
+| Signal finder game | **Backspace** back to the radio, **Esc** stop and put the radio away |
 | `/radioanim` (or MENU > Talk style) | Pick your talking animation (saved on your PC) |
 | Orange top button | Emergency: alerts your channel with your call sign and location (30 s cooldown) |
 | `/radiobattery` | Your battery level (also on the screen) |
@@ -153,6 +157,9 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 - `Config.UnitBlips`: on or off, update rate and blip look. Turn it on per channel with `blips = true` in `Config.Channels`.
 - `Config.Boot`: the power-on screen and its chirp, each on or off.
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
+- `Config.ScreenStyle`: the screen style players start with (`cards` or `classic`). They can switch in MENU > Settings.
+- `Config.CaseColor`: the case colour players start with, per job name or Qbox type (`black` or `lime`; fire and EMS get lime).
+- `Config.MaxHudRows`: how many rows the member list outside the radio shows. Players can change theirs in MENU > Radio list.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 
 ## Logs

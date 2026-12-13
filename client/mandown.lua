@@ -35,6 +35,7 @@ CreateThread(function()
             local key = M.CancelKey or 38
             local endsAt = GetGameTimer() + left * 1000
             NUI.send('tone', { kind = 'lowbatt', flash = 'MAN DOWN IN ' .. left })
+            local shown = nil
             while GetGameTimer() < endsAt do
                 if not isDown() or state.channel == 0 then cancelled = true break end
                 local secs = math.ceil((endsAt - GetGameTimer()) / 1000)
@@ -42,7 +43,10 @@ CreateThread(function()
                     left = secs
                     if left <= 5 then NUI.send('tone', { kind = 'tpt' }) end
                 end
-                lib.showTextUI(('[E] Cancel man-down alert (%d)'):format(left), { position = 'left-center', icon = 'triangle-exclamation' })
+                if shown ~= left then -- redraw the prompt once a second, not every frame
+                    shown = left
+                    lib.showTextUI(('[E] Cancel man-down alert (%d)'):format(left), { position = 'left-center', icon = 'triangle-exclamation' })
+                end
                 if IsControlJustPressed(0, key) or IsDisabledControlJustPressed(0, key) then cancelled = true break end
                 Wait(0)
             end

@@ -122,7 +122,7 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 
 .hud-more { font-size: 11px; color: #8a93a0; padding: 2px 0 0 14px; }
 
-/* ---------------- Handheld: CellTowa PX-6 / XG-200 / PX-8 XE ----------------
+/* ---------------- Handheld: base styles ----------------
    The TX-9 is html/housings/case.webp built up at runtime (emblem, emergency button), 330 x 870 design units.
    script.js places the screen, LED and key buttons over it (MODELS). */
 :root {
@@ -359,7 +359,7 @@ body.layout .radio { transition: none; }
 .layout-btn.primary:hover { background: #26a466; }
 .layout-size { position: absolute; padding: 2px 7px; border-radius: 4px; background: rgba(14, 16, 20, .9); color: #7fe0b0; font: 600 12px Consolas, monospace; pointer-events: none; z-index: 11; }
 
-/* ---------------- TX-9 touch case: APX-style screen ----------------
+/* ---------------- TX-9 touch case: Classic screen ----------------
    Black glass, white type, grey key tiles, one blue accent. The case image is html/housings/case.webp
    (from mm_radio, GPL-3.0); script.js presses the Blaze Scriptworks mark into its round emblem. */
 .model-case .tft { background: #000; color: #fff; }
@@ -762,3 +762,9 @@ body.list-only .list-edit { z-index: 13; }
 /* finder game: keys line at the bottom */
 .tf-keys { margin-top: 3px; text-align: center; font-size: 9.5px; color: #6f7c89; letter-spacing: .3px; }
 .tf-keys kbd { font: 700 9px var(--f-ui); padding: 0 4px; border-radius: 3px; border: 1px solid #3a4550; color: #b8c6d4; background: #151b21; }
+
+/* put away: hide once it has slid off (no painting) and pause its animations (LED, power ring, finder) */
+.radio { visibility: hidden; transition: transform .34s cubic-bezier(.2, .8, .25, 1), visibility 0s linear .34s; }
+.radio.open { visibility: visible; transition: transform .34s cubic-bezier(.2, .8, .25, 1), visibility 0s; }
+.radio:not(.open) *, .radio:not(.open) *::before, .radio:not(.open) *::after { animation-play-state: paused !important; }
+body.layout .radio { transition: none; }
