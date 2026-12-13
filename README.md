@@ -10,7 +10,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Status LED (the window on the right of the top bezel) and the power ring show the same state: red when you transmit, green when someone talks, blinking green for talk on a scanned channel, red/orange flash for an emergency, amber breathing while charging, amber / fast red blinks for low / critical battery, a slow green blink when idle, and a rainbow sweep when the radio powers on. The lit part of the power ring is the battery left.
 - MENU > Settings: Style (Cards / Classic), Case (Black / Lime), dark or light mode, brightness (5 steps) and Power off. Saved per player. Menu pages fill the screen and the Channel page has an on-screen number pad.
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
-- Talking animation while push-to-talk is held. With [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
+- Talking animation while push-to-talk is held. With Pazeee's [New Radio Emote Pack](https://forum.cfx.re/t/new-radio-emote-pack/5343290) (`Pazeee_NewRadioEmotes`) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, the character holds the GTA radio prop. Replaces pma-voice's own radio animation.
 - Defaults for players who have not picked yet: `Config.ScreenStyle` (Cards) and `Config.CaseColor` (per job: fire and EMS get lime).
 - Radio list editor (MENU > Radio list): opens right on the member list outside the radio. Drag it to move it, scroll on it or use the slider to resize it (50-150%), pick how many rows (3-30), show or hide it, Reset, Done. Saved per player.
 - Power button: the round key on the left of the top bezel. Tap to turn the radio on, hold to turn it off. Its LED ring follows the status LED (colour and blink) and the lit part of the ring is the battery left.
@@ -182,7 +182,7 @@ On start the console shows the Blaze Scriptworks banner and checks GitHub for a 
 - **Made by S. Blaze ([Blaze Scriptworks](https://github.com/Strightblazing)).** Code, the screen, the TX-9 design and the flame logo. (CellTowa is the in-game phone carrier from GTA V.)
 - **Radio case image:** from [mm_radio](https://github.com/SOH69/mm_radio) by Master Mind, GPL-3.0 (`html/housings/case.webp`). Thank you!
 - **Built on:** [pma-voice](https://github.com/AvarianKnight/pma-voice) (voice and radio audio), [ox_lib](https://github.com/overextended/ox_lib) (notifications, menus, callbacks), [Qbox](https://github.com/Qbox-project/qbx_core) and [ox_inventory](https://github.com/overextended/ox_inventory).
-- **Optional:** [Pazeee_NewRadioEmotes](https://forum.cfx.re/t/hand-held-radio-emote/5206970) for the talking animations.
+- **Optional:** Pazeee's [New Radio Emote Pack](https://forum.cfx.re/t/new-radio-emote-pack/5343290) (paid, [pazeee.tebex.io](https://pazeee.tebex.io/), resource `Pazeee_NewRadioEmotes`) for the talking animations. All 16 of its animations are used: 14 talk styles in the picker, plus the "bad signal" and "broken" ones played automatically.
 
 ## License
 GPL-3.0. See [LICENSE](LICENSE).
