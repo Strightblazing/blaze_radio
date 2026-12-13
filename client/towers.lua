@@ -26,7 +26,9 @@ local function spawnTower(t)
     -- 'map:<model>': a mast that is part of the GTA map (/radiolocate). Use that object; spawn nothing.
     local mapModel = type(t.model) == 'string' and t.model:match('^map:(.+)$')
     if mapModel then
-        local obj = GetClosestObjectOfType(t.x, t.y, t.z, 2.0, joaat(mapModel), false, false, false)
+        if mapModel == 'none' then return end -- part of a map building: nothing to attach to
+        local hash = tonumber(mapModel:match('^#(%-?%d+)$')) or joaat(mapModel)
+        local obj = GetClosestObjectOfType(t.x, t.y, t.z, 3.0, hash, false, false, false)
         if obj == 0 or not DoesEntityExist(obj) then return end -- not streamed in yet: try again on the next pass
         spawned[t.id] = { obj = obj, model = t.model, map = true }
         if towerTarget then towerTarget(obj, t) end
@@ -484,11 +486,13 @@ end
 -- radio tower with that range (no new prop: the tower uses the map's own mast).
 ---------------------------------------------------------------------
 local LOC = { on = false, radius = 600, found = {}, blips = {}, rangeBlip = nil }
+-- natives give model hashes signed, joaat() unsigned: compare them as unsigned 32-bit
+local function h32(h) return math.floor(h) % 4294967296 end
 local propByHash
 local function propsByHash()
     if propByHash then return propByHash end
     propByHash = {}
-    for i = 1, #(T.Props or {}) do propByHash[joaat(T.Props[i].model)] = T.Props[i] end
+    for i = 1, #(T.Props or {}) do propByHash[h32(joaat(T.Props[i].model))] = T.Props[i] end
     return propByHash
 end
 
@@ -511,7 +515,7 @@ local function scanMap()
     local props, found, seen = propsByHash(), {}, {}
     local function add(obj)
         if obj == 0 or seen[obj] or not DoesEntityExist(obj) then return end
-        local p = props[GetEntityModel(obj)]
+        local p = props[h32(GetEntityModel(obj))]
         if not p then return end
         for _, s in pairs(spawned) do if s.obj == obj and not s.map then return end end -- our own spawned props
         local c = GetEntityCoords(obj)
@@ -522,7 +526,9 @@ local function scanMap()
         found[#found + 1] = { obj = obj, prop = p, coords = c, heading = GetEntityHeading(obj), dist = d,
             top = c.z + (maxv and maxv.z or 10.0), range = propRange(p.model), tower = towerAt(p.model, c) }
     end
-    for _, obj in ipairs(GetGamePool('CObject')) do add(obj) end
+    local pool = GetGamePool('CObject')
+    LOC.checked = #pool
+    for _, obj in ipairs(pool) do add(obj) end
     -- map props that are not in the object pool yet: ask for the closest of each model
     for i = 1, #(T.Props or {}) do
         add(GetClosestObjectOfType(pos.x, pos.y, pos.z, LOC.radius + 0.0, joaat(T.Props[i].model), false, false, false))
@@ -573,7 +579,7 @@ local function makeTower(f)
     })
     if not input then return locMenu() end
     local done, err = lib.callback.await('blaze_radio:towers:add', false, {
-        label = input[1], short = input[2], range = input[3], model = 'map:' .. f.prop.model,
+        label = input[1], short = input[2], range = input[3], model = f.saveModel or ('map:' .. f.prop.model),
         coords = f.coords, heading = f.heading,
     })
     if done then
@@ -625,8 +631,68 @@ local function foundMenu(i)
     lib.showContext('blaze_radio_locate_one')
 end
 
+-- point the camera at any mast (also one that is part of a map building) and press E
+local function camRay(dist)
+    local cam = GetGameplayCamCoord()
+    local rot = GetGameplayCamRot(2)
+    local rx, rz = math.rad(rot.x), math.rad(rot.z)
+    local dir = vec3(-math.sin(rz) * math.abs(math.cos(rx)), math.cos(rz) * math.abs(math.cos(rx)), math.sin(rx))
+    local to = cam + dir * dist
+    local ray = StartShapeTestLosProbe(cam.x, cam.y, cam.z, to.x, to.y, to.z, 1 | 16, cache.ped, 4)
+    local status, hit, coords, _, ent = GetShapeTestResult(ray)
+    while status == 1 do Wait(0) status, hit, coords, _, ent = GetShapeTestResult(ray) end
+    return hit == 1, coords, ent
+end
+
+local function aimPick()
+    lib.showTextUI('[E] pick this mast  ·  [Backspace] cancel')
+    local picked
+    while true do
+        DisableControlAction(0, 24, true) DisableControlAction(0, 25, true)
+        local hit, coords, ent = camRay(2500.0)
+        if hit then
+            local isObj = ent ~= 0 and DoesEntityExist(ent) and GetEntityType(ent) == 3
+            local p = isObj and propsByHash()[h32(GetEntityModel(ent))]
+            DrawMarker(28, coords.x, coords.y, coords.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.6, 0.6, 255, 196, 70, 180, false, false, 2, false, nil, nil, false)
+            draw3d(coords.x, coords.y, coords.z + 1.2, p and ('%s · range %s'):format(p.label, fmtDist(propRange(p.model)))
+                or (isObj and ('Object %d'):format(h32(GetEntityModel(ent))) or 'Map building'), 255, 230, 150)
+            if IsControlJustPressed(0, 38) then picked = { coords = coords, ent = isObj and ent or nil, prop = p or nil } break end
+        end
+        if IsControlJustPressed(0, 194) or IsControlJustPressed(0, 177) then break end
+        Wait(0)
+    end
+    lib.hideTextUI()
+    if not picked then return locMenu() end
+    local f = { coords = picked.coords, heading = 0.0, dist = #(GetEntityCoords(cache.ped) - picked.coords) }
+    if picked.prop then
+        f.prop, f.range = picked.prop, propRange(picked.prop.model)
+        f.coords, f.heading = GetEntityCoords(picked.ent), GetEntityHeading(picked.ent)
+    else
+        -- not in Props: pick which prop's range it should get
+        local opts = {}
+        for i = 1, #(T.Props or {}) do opts[i] = { value = tostring(i), label = ('%s (%s)'):format(T.Props[i].label, fmtDist(propRange(T.Props[i].model))) } end
+        local input = lib.inputDialog('What is it like?', {
+            { type = 'select', label = 'Range like', description = 'This mast is not in the prop list. It gets the range of the one you pick.', options = opts, default = '1', required = true },
+        })
+        if not input then return locMenu() end
+        local p = T.Props[tonumber(input[1])]
+        f.prop = { label = p.label, model = p.model }
+        f.range = propRange(p.model)
+        if picked.ent then
+            f.coords, f.heading = GetEntityCoords(picked.ent), GetEntityHeading(picked.ent)
+            f.saveModel = ('map:#%d'):format(h32(GetEntityModel(picked.ent)))
+        else
+            f.saveModel = 'map:none' -- part of a map building: the tower is just a spot
+        end
+    end
+    f.tower = towerAt(f.prop.model, f.coords)
+    if f.tower then notify(('That is already the tower "%s".'):format(f.tower.label), 'inform') return locMenu() end
+    makeTower(f)
+end
+
 function locMenu()
     local opts = {
+        { title = 'Aim at a mast', description = 'Point at any mast or dish, also ones that are part of a building, and press E', icon = 'crosshairs', onSelect = aimPick },
         { title = ('Search radius: %s'):format(fmtDist(LOC.radius)), description = 'Map props only exist near you. Fly around or teleport to search further.', icon = 'magnifying-glass',
             onSelect = function()
                 local input = lib.inputDialog('Search radius', { { type = 'select', label = 'Radius', default = tostring(LOC.radius), options = {
@@ -637,7 +703,7 @@ function locMenu()
         { title = 'Scan again', icon = 'rotate', onSelect = function() scanMap() locMenu() end },
     }
     if #LOC.found == 0 then
-        opts[#opts + 1] = { title = 'No map towers found here', description = 'Try a hill, a rooftop or a bigger radius. It looks for the props in Config.TowerPlacement.Props.', icon = 'circle-question', readOnly = true }
+        opts[#opts + 1] = { title = 'No loose mast props found here', description = ('Checked %d objects near you. Many masts are part of a building: use Aim at a mast.'):format(LOC.checked or 0), icon = 'circle-question', readOnly = true }
     end
     for i, f in ipairs(LOC.found) do
         opts[#opts + 1] = {
