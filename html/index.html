@@ -57,11 +57,27 @@
                     <div class="tft-status">
                         <span class="left"><span id="st-bars" class="bars b4"><i></i><i></i><i></i><i></i></span><span id="st-tower">CELLTOWA</span></span>
                         <span class="right">
+                            <span id="st-clock" class="st-clock"></span>
                             <span id="st-scan" class="st-scan hidden">SCAN</span>
                             <svg id="st-key" class="hidden" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><circle cx="3.5" cy="5" r="2.6" fill="none" stroke="#7fe0b0" stroke-width="1.6"/><path d="M6 5h7M11 5v3M9 5v2" stroke="#7fe0b0" stroke-width="1.6"/></svg>
                             <span id="st-batt-pct" class="st-batt-pct hidden"></span>
                             <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><rect x=".5" y=".5" width="16" height="9" rx="2" fill="none" stroke="#e8f0f8"/><rect x="17" y="3" width="2.5" height="4" fill="#e8f0f8"/><rect id="st-batt-fill" x="2" y="2" width="12" height="6" fill="#7fe0b0"/><path id="st-batt-chg" class="hidden" d="M9.5 1 6 5.4h2.6L7.4 9 11 4.4H8.4z" fill="#ffe27a" stroke="#0a1322" stroke-width=".5"/></svg>
                         </span>
+                    </div>
+                    <!-- "Cards" screen style (MENU > Settings > Style): stacked cards, the same information -->
+                    <div id="t-cards" class="t-cards">
+                        <div class="c-card c-unit"><div class="c-main"><b id="c-unit">--</b><small>My unit</small></div><span id="c-vol" class="c-pill">VOL 7</span></div>
+                        <div class="c-card c-chan" id="c-chan">
+                            <div class="c-ch-top"><span id="c-chnum" class="c-badge">CH --</span><span id="c-preset" class="c-preset"></span></div>
+                            <div class="c-ch-body">
+                                <div class="c-ch-text"><small id="c-zone">--</small><div id="c-label">--</div></div>
+                                <div class="c-side">
+                                    <button id="c-fav" class="c-icon" title="Favourite this channel" aria-label="Favourite this channel">☆</button>
+                                    <span id="c-lock" class="c-icon c-lock" title="Encrypted"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></span>
+                                </div>
+                            </div>
+                            <div id="c-rx" class="c-rx"><span id="c-rx-tag" class="c-rx-tag"></span><span id="c-rx-text"></span></div>
+                        </div>
                     </div>
                     <div class="tft-main">
                         <div id="t-zone">CH --</div>
@@ -83,6 +99,11 @@
                             <button class="t-tile" data-tile="finder" id="tile-finder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h2v-3H4zM9 20h2v-7H9zM14 20h2v-11h-2zM19 20h2V5h-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SIGNAL</b></button>
                         </div>
                     </div>
+                    <div class="c-quick">
+                        <button data-quick="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg><b id="c-q-mode">Night</b></button>
+                        <button data-quick="bright"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Bright</b></button>
+                        <button data-quick="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-1.9-.4a7 7 0 0 1-.7 1.7l1.1 1.6-1.7 1.7-1.6-1.1a7 7 0 0 1-1.7.7l-.4 1.9h-2.4l-.4-1.9a7 7 0 0 1-1.7-.7l-1.6 1.1-1.7-1.7 1.1-1.6a7 7 0 0 1-.7-1.7l-1.9-.4v-2.4l1.9-.4a7 7 0 0 1 .7-1.7L5.4 6.7l1.7-1.7 1.6 1.1a7 7 0 0 1 1.7-.7l.4-1.9h2.4l.4 1.9a7 7 0 0 1 1.7.7l1.6-1.1 1.7 1.7-1.1 1.6a7 7 0 0 1 .7 1.7l1.9.4z" fill="currentColor"/></svg><b>Settings</b></button>
+                    </div>
                     <div class="tft-soft"><span>LIST</span><span id="t-soft-mid"></span><span>MENU</span></div>
 
                     <div id="menu" class="menu hidden">
@@ -95,6 +116,7 @@
                             <button class="menu-item" data-action="signalFinder">Signal finder</button>
                             <button class="menu-item" data-action="talkStyle" id="menu-talk">Talk style</button>
                             <button class="menu-item" data-go="display">Settings</button>
+                            <button class="menu-item" data-go="hudlist">Radio list</button>
                             <button class="menu-item" data-action="layout">Move / resize</button>
                             <button class="menu-item dim" data-action="back">Back</button>
                         </div>
@@ -102,9 +124,22 @@
                             <div class="menu-title chl-head"><span>CHANNELS</span><span class="chl-tabs"><button class="chl-tab" data-tab="fav">★ FAV</button><button class="chl-tab" data-tab="all">ALL</button></span></div>
                             <div id="chl-list" class="chl-list"></div>
                         </div>
+                        <div class="menu-view hidden" data-view="hudlist">
+                            <div class="menu-title">RADIO LIST · <span id="hl-info"></span></div>
+                            <button class="menu-item" data-action="hlShow" id="hl-show">Show: on</button>
+                            <button class="menu-item" data-action="hlBigger">Bigger</button>
+                            <button class="menu-item" data-action="hlSmaller">Smaller</button>
+                            <button class="menu-item" data-action="hlMore">More rows</button>
+                            <button class="menu-item" data-action="hlFewer">Fewer rows</button>
+                            <button class="menu-item" data-action="layout">Move it</button>
+                            <button class="menu-item" data-action="hlReset">Reset</button>
+                            <button class="menu-item dim" data-go="home">Back</button>
+                        </div>
                         <div class="menu-view hidden" data-view="display">
                             <div class="menu-title">SETTINGS · <span id="disp-bar" title="Brightness"></span></div>
                             <button class="menu-item" data-action="displayMode" id="menu-mode">Mode: Dark</button>
+                            <button class="menu-item" data-action="screenStyle" id="menu-style">Style: Classic</button>
+                            <button class="menu-item" data-action="caseColor" id="menu-case">Case: Black</button>
                             <button class="menu-item" data-action="brighter">Brighter</button>
                             <button class="menu-item" data-action="dimmer">Dimmer</button>
                             <button class="menu-item" data-action="power">Power off</button>

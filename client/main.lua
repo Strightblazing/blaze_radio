@@ -598,8 +598,20 @@ end
 local KVP_DISPLAY = 'blaze_radio:display'
 local function loadDisplay()
     local ok, data = pcall(json.decode, GetResourceKvpString(KVP_DISPLAY) or '')
-    if not ok or type(data) ~= 'table' then return { mode = 'dark', brightness = 5 } end
-    return { mode = data.mode == 'light' and 'light' or 'dark', brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))) }
+    if not ok or type(data) ~= 'table' then data = {} end
+    local case = (data.case == 'lime' or data.case == 'black') and data.case or nil
+    if not case then -- never picked one: the job's default (Config.CaseColor)
+        local cc = Config.CaseColor or {}
+        local job = (exports.qbx_core:GetPlayerData() or {}).job or {}
+        case = (cc.Jobs and (cc.Jobs[job.name] or (job.type and cc.Jobs[job.type]))) or cc.Default or 'black'
+    end
+    return {
+        mode = data.mode == 'light' and 'light' or 'dark',
+        brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))),
+        style = data.style == 'cards' and 'cards' or 'classic',
+        case = case,
+        rows = math.max(0, math.min(30, math.floor(tonumber(data.rows) or 0))),
+    }
 end
 
 function Radio.saveDisplay(data)
@@ -607,10 +619,20 @@ function Radio.saveDisplay(data)
     SetResourceKvp(KVP_DISPLAY, json.encode({
         mode = data.mode == 'light' and 'light' or 'dark',
         brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))),
+        style = data.style == 'cards' and 'cards' or 'classic',
+        case = (data.case == 'lime') and 'lime' or 'black',
+        rows = math.max(0, math.min(30, math.floor(tonumber(data.rows) or 0))),
     }))
 end
 
-function Radio.saveLayout(layout)
+function Radio.saveLayout(layout, quiet)
+    if quiet then -- MENU > Radio list (size / reset): save without leaving layout mode or a notification
+        if type(layout) == 'table' then
+            local data = { radio = cleanBox(layout.radio), hud = cleanBox(layout.hud) }
+            if data.radio or data.hud then SetResourceKvp(KVP_LAYOUT, json.encode(data)) else DeleteResourceKvp(KVP_LAYOUT) end
+        end
+        return
+    end
     state.layout = false
     if type(layout) == 'table' then
         local data = { radio = cleanBox(layout.radio), hud = cleanBox(layout.hud) }

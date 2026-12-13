@@ -313,6 +313,13 @@ Config.JobPresets = {
     -- police = { [1] = 911, [2] = 912, [3] = 916 },
 }
 
+-- Radio case colour: 'black' or 'lime'. Players can change theirs in MENU > Settings > Case;
+-- until they do, they get their job's colour (job name or Qbox type), otherwise Default.
+Config.CaseColor = {
+    Default = 'black',
+    Jobs = { ems = 'lime' }, -- fire + EMS (ambulance, firefighter)
+}
+
 -- Base stations: desk radios placed in stations with /radiochannels > Base stations (admins).
 -- Use one with ox_target: no handheld or battery needed, always full signal (wired to the network).
 -- Walk away and you drop back to your handheld's channel.

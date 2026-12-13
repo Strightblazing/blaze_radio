@@ -633,14 +633,10 @@ body.layout .radio { transition: none; }
 .model-case .chl-enter { flex: 0 0 30px; border-radius: 4px; border: 1px dashed #2a3540; background: transparent; color: #8796a6; font: 700 12px var(--f-ui); }
 .model-case .chl-enter:hover { color: #fff; border-color: #00a3e0; }
 .model-case .chl-empty { text-align: center; color: #8796a6; font-size: 12px; padding: 18px 6px; line-height: 1.5; }
-.model-case .tft.light .chl-row { background: #fff; border-color: #d5dbe1; color: #111; }
-.model-case .tft.light .chl-row.cur { background: #e8f8ee; border-color: #2f9e5b; }
 .model-case .chl-row { flex: 0 0 auto; min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
 .model-case .chl-name.two { white-space: normal; text-overflow: clip; line-height: 1.15; }
 .model-case .t-numrow { align-self: stretch; width: 100%; }
 .model-case .t-fav { right: 6px; }
-.model-case .tft.light .t-fav:not(.on) { color: #9aa3ad; }
-.model-case .tft.light .t-fav.on { color: #e0a400; text-shadow: none; }
 
 /* power-on: the LED runs once through the rainbow (script.js runBoot) */
 .model-case .led.boot { animation: ledRainbow 1.5s linear 1 forwards; }
@@ -655,3 +651,63 @@ body.layout .radio { transition: none; }
     90%  { background: #b44dff; box-shadow: 0 0 8px 1px rgba(180, 77, 255, .9), 0 0 16px rgba(180, 77, 255, .45); }
     100% { background: #ffffff; box-shadow: 0 0 10px 2px rgba(255, 255, 255, .8); }
 }
+
+/* ===== "Cards" screen style (MENU > Settings > Style) ===== */
+.t-cards, .c-quick, .st-clock { display: none; }
+.model-case .tft.cards { background: linear-gradient(#14243a, #0c1726); }
+.model-case .tft.cards .tft-main { display: none; }
+.model-case .tft.cards .st-clock { display: inline; font-weight: 700; margin-right: 4px; }
+.model-case .tft.cards .tft-status { background: rgba(0, 0, 0, .35); border-bottom: 0; }
+.model-case .tft.cards .t-cards { display: flex; flex-direction: column; gap: 5px; padding: 6px 6px 0; flex: 0 0 auto; }
+.model-case .tft.cards .c-card { border-radius: 6px; background: linear-gradient(#3d5c7d, #2f4b69); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .5); color: #fff; }
+.model-case .tft.cards .c-unit { display: flex; align-items: center; gap: 6px; padding: 5px 8px; }
+.model-case .tft.cards .c-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.model-case .tft.cards .c-main b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.model-case .tft.cards .c-main small, .model-case .tft.cards .c-ch-text small { font-size: 10px; color: #c3d3e4; }
+.model-case .tft.cards .c-pill { font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .28); color: #d9e6f3; }
+.model-case .tft.cards .c-chan { position: relative; padding: 0 0 0 5px; overflow: hidden; background: linear-gradient(#cfdbe8, #b9c9da); color: #10243a; }
+.model-case .tft.cards .c-chan::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #5aa9e6; }
+.model-case .tft.cards .c-chan.k-rx::before { background: #2fbf63; }
+.model-case .tft.cards .c-chan.k-weak::before { background: #d9a400; }
+.model-case .tft.cards .c-chan.k-tx::before, .model-case .tft.cards .c-chan.k-err::before { background: #e5402f; }
+.model-case .tft.cards .c-chan.k-emer::before { background: #ff7a00; animation: blink .5s steps(2, start) infinite; }
+.model-case .tft.cards .c-chan.k-scan::before { background: #2fbf63; animation: blink .8s steps(2, start) infinite; }
+.model-case .tft.cards .c-ch-top { display: flex; align-items: center; gap: 6px; padding: 5px 7px 0; }
+.model-case .tft.cards .c-badge { font: 800 11px var(--f-ui); letter-spacing: .5px; padding: 1px 6px; border-radius: 3px; background: #10243a; color: #fff; }
+.model-case .tft.cards .c-preset { font-size: 10px; font-weight: 800; color: #3a5878; }
+.model-case .tft.cards .c-ch-body { display: flex; align-items: stretch; gap: 4px; padding: 2px 4px 4px 7px; }
+.model-case .tft.cards .c-ch-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.model-case .tft.cards .c-ch-text small { color: #3a5878; }
+.model-case .tft.cards #c-label { font-size: 22px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.model-case .tft.cards #c-label.two { white-space: normal; max-height: 2.3em; }
+.model-case .tft.cards .c-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-left: 4px; border-left: 1px solid rgba(16, 36, 58, .18); }
+.model-case .tft.cards .c-icon { width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #3a5878; background: transparent; border-radius: 3px; }
+.model-case .tft.cards .c-icon svg { width: 13px; height: 13px; }
+.model-case .tft.cards .c-fav.on, .model-case .tft.cards #c-fav.on { color: #d18f00; }
+.model-case .tft.cards .c-rx { display: flex; align-items: center; gap: 5px; min-height: 20px; padding: 2px 7px; background: rgba(16, 36, 58, .1); font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.model-case .tft.cards .c-rx > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.model-case .tft.cards .c-rx-tag { font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 2px; background: #10243a; color: #fff; }
+.model-case .tft.cards .k-rx .c-rx-tag, .model-case .tft.cards .k-scan .c-rx-tag { background: #1f9a4d; }
+.model-case .tft.cards .k-tx .c-rx-tag, .model-case .tft.cards .k-err .c-rx-tag { background: #c8321f; }
+.model-case .tft.cards .k-emer .c-rx-tag { background: #ff7a00; }
+.model-case .tft.cards .k-emer .c-rx { background: rgba(255, 122, 0, .25); }
+/* tiles: one card with dividers */
+.model-case .tft.cards .t-touch { padding: 5px 6px 0; gap: 5px; }
+.model-case .tft.cards .t-tiles { order: -1; gap: 0; border-radius: 6px; overflow: hidden; background: linear-gradient(#34506f, #283f59); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.model-case .tft.cards .t-tile { background: transparent; border: 0; border-radius: 0; border-left: 1px solid rgba(0, 0, 0, .3); color: #9fd2ff; }
+.model-case .tft.cards .t-tile:first-child { border-left: 0; }
+.model-case .tft.cards .t-tile b { color: #fff; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.model-case .tft.cards .t-tile.on { background: rgba(90, 169, 230, .3); }
+.model-case .tft.cards .t-members { border-radius: 6px; background: linear-gradient(#3d5c7d, #2f4b69); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); padding: 0 2px; }
+.model-case .tft.cards .t-mh { color: #c3d3e4; border-bottom-color: rgba(255, 255, 255, .15); }
+/* quick row: night mode / brightness / settings */
+.model-case .tft.cards .c-quick { display: flex; flex: 0 0 auto; margin: 5px 6px 0; border-radius: 6px; overflow: hidden; background: linear-gradient(#34506f, #283f59); }
+.model-case .tft.cards .c-quick button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 2px; background: transparent; color: #9fd2ff; border-left: 1px solid rgba(0, 0, 0, .3); }
+.model-case .tft.cards .c-quick button:first-child { border-left: 0; }
+.model-case .tft.cards .c-quick svg { width: 13px; height: 13px; }
+.model-case .tft.cards .c-quick b { font-size: 9px; font-weight: 600; color: #fff; }
+.model-case .tft.cards .c-quick button:hover, .model-case .tft.cards .t-tile:hover { background: rgba(255, 255, 255, .08); }
+.model-case .tft.cards .tft-soft { background: transparent; border-top: 0; }
+.model-case .tft.cards .tft-soft > span { background: linear-gradient(#34506f, #283f59); border-radius: 5px; }
+/* light mode inverts the whole screen (.tft.light filter): keep the channel card light in both modes */
+.model-case .tft.cards.light .c-chan { filter: invert(1) hue-rotate(180deg); }

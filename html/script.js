@@ -259,7 +259,7 @@ function setModel(name) {
     if (parts.case) {
         housing.style.width = CASE.w + 'px'; housing.style.height = CASE.h + 'px'; housing.style.top = CASE.top + 'px';
         housing.src = caseUrl || 'housings/case.webp';
-        if (!caseUrl) buildCase().then((url) => { if (MODELS[currentModel] && MODELS[currentModel].case) housing.src = url; });
+        if (!caseUrl) buildCase().then(() => applyCaseColor()); else applyCaseColor();
     } else {
         housing.style.width = housing.style.height = housing.style.top = '';
         housing.src = `housings/${name}.svg`;
@@ -591,6 +591,7 @@ function renderScreen() {
     el.right.style.color = s.power && s.encrypted ? '#7fe0b0' : '#b8c6d4';
     el.stKey.classList.toggle('hidden', !(s.power && s.encrypted));
     renderRx();
+    renderCards();
 }
 
 /* LED: one status light, most important state wins
@@ -625,6 +626,97 @@ function setBanner(kind, tag, text) {
     el.bannerTag.textContent = tag;
     el.bannerTag.classList.toggle('hidden', !tag);
     el.bannerText.textContent = text;
+    ui.bannerState = { kind, tag, text };
+    renderCards();
+}
+
+/* ---------- "Cards" screen style: the same information as stacked cards ---------- */
+function fitBox(node, max, min, lines) {
+    node.classList.remove('two');
+    node.style.fontSize = max + 'px';
+    if (!node.clientWidth) return;
+    for (let f = max; f > min && node.scrollWidth > node.clientWidth + 0.5; f -= 1) node.style.fontSize = (f - 1) + 'px';
+    if (lines > 1 && node.scrollWidth > node.clientWidth + 0.5) {
+        node.classList.add('two');
+        for (let f = Math.min(max, 17); f > 10 && node.scrollHeight > node.clientHeight + 0.5; f -= 1) node.style.fontSize = (f - 1) + 'px';
+    }
+}
+function renderCards() {
+    if (!el.tft || !el.tft.classList.contains('cards')) return;
+    const s = ui.screen || {};
+    $('c-unit').textContent = [s.unit, s.name].filter(Boolean).join(' · ') || 'No callsign';
+    $('c-vol').textContent = 'VOL ' + (s.volume ?? '-');
+    $('c-chnum').textContent = s.power ? 'CH ' + s.channel : 'OFF';
+    $('c-preset').textContent = s.power && s.preset ? 'P' + s.preset : '';
+    $('c-zone').textContent = s.power ? `${(s.zone || 'CellTowa')} zone` : (s.batteryDead ? 'Battery dead' : 'Standby');
+    const lab = $('c-label');
+    lab.textContent = s.power ? (s.label || 'Channel ' + s.channel) : (s.batteryDead ? 'No power' : 'Radio off');
+    fitBox(lab, 22, 15, 2);
+    const fav = $('c-fav');
+    fav.classList.toggle('hidden', !s.power); fav.classList.toggle('on', !!s.fav); fav.textContent = s.fav ? '★' : '☆';
+    $('c-lock').classList.toggle('hidden', !(s.power && s.encrypted));
+    const b = ui.bannerState || { kind: '', tag: '', text: '' };
+    $('c-chan').className = 'c-card c-chan' + (b.kind ? ' k-' + b.kind : '');
+    $('c-rx-tag').textContent = b.tag || '';
+    $('c-rx-tag').classList.toggle('hidden', !b.tag);
+    $('c-rx-text').textContent = b.text || '';
+}
+// the clock in the status bar (Cards style)
+function tickClock() {
+    const c = $('st-clock');
+    if (c) { const d = new Date(); c.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
+}
+tickClock(); setInterval(tickClock, 15000);
+$('c-fav').addEventListener('click', (e) => { e.stopPropagation(); if (!ui.screen.power) return; click(); toggleFav(ui.screen.channel); renderCards(); });
+document.querySelectorAll('.c-quick [data-quick]').forEach((q) => q.addEventListener('click', (e) => {
+    e.stopPropagation();
+    click();
+    switch (q.dataset.quick) {
+        case 'mode': setDisplay({ mode: display.mode === 'light' ? 'dark' : 'light' }); break;
+        case 'bright': setDisplay({ brightness: display.brightness <= 1 ? 5 : display.brightness - 1 }); flashBanner('DISP', 'Brightness ' + '▮'.repeat(display.brightness) + '▯'.repeat(5 - display.brightness)); break;
+        case 'settings': openMenu(); showView('display'); break;
+    }
+}));
+
+/* ---------- case colour: black, or lime (fire / EMS). The frame around the screen is tinted;
+   the top bezel, antenna, knobs, side buttons and battery stay black. ---------- */
+const caseTints = {}; // colour -> data URL
+const TINTS = { lime: [184, 228, 34] };
+function tintCase(color) {
+    if (caseTints[color]) return Promise.resolve(caseTints[color]);
+    return buildCase().then((url) => loadImg(url)).then((img) => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width;
+        const [tr, tg, tb] = TINTS[color];
+        const Y0 = 428, Y1 = 986, FADE = 5; // frame rows (case.webp pixels)
+        for (let y = Y0 - FADE; y < Y1 + FADE; y++) {
+            const edge = Math.min(1, (y - (Y0 - FADE)) / (FADE * 2), ((Y1 + FADE) - y) / (FADE * 2));
+            for (let x = 0; x < W; x++) {
+                // keep the side buttons black (PTT + lower key on the left, keys on the right)
+                if ((x < 47 && y > 515 && y < 885) || (x > 396 && y > 625 && y < 775)) continue;
+                const i = (y * W + x) * 4;
+                if (p[i + 3] < 8) continue;
+                const L = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11);
+                const k = Math.min(1.3, 0.22 + L / 88); // keep the shading of the photo
+                const a = Math.max(0, edge);
+                p[i] = p[i] * (1 - a) + Math.min(255, tr * k) * a;
+                p[i + 1] = p[i + 1] * (1 - a) + Math.min(255, tg * k) * a;
+                p[i + 2] = p[i + 2] * (1 - a) + Math.min(255, tb * k) * a;
+            }
+        }
+        g.putImageData(d, 0, 0);
+        return (caseTints[color] = c.toDataURL('image/png'));
+    });
+}
+function applyCaseColor() {
+    const housing = $('housing');
+    if (!housing || !caseUrl) return;
+    const want = display.case;
+    if (want === 'black' || !TINTS[want]) { housing.src = caseUrl; return; }
+    tintCase(want).then((url) => { if (display.case === want) housing.src = url; }).catch(() => {});
 }
 
 function renderRx() {
@@ -698,7 +790,8 @@ function renderHud() {
     renderTouchMembers();
     const h = ui.layoutMode && !(ui.hud.visible && ui.hud.members.length) ? SAMPLE_HUD : ui.hud;
     el.hud.classList.toggle('hidden', !h.visible);
-    el.listKey.classList.remove('on'); // no always-on green bar under LIST: the list itself shows it is on
+    el.listKey.classList.remove('on');
+    renderHudInfo(); // no always-on green bar under LIST: the list itself shows it is on
     if (!h.visible) return;
 
     const count = h.members.length;
@@ -712,7 +805,7 @@ function renderHud() {
 
     const others = h.members.filter((m) => m.id !== h.selfId);
     const self = h.members.find((m) => m.id === h.selfId);
-    const max = Math.max(1, h.maxRows || 10);
+    const max = Math.max(1, display.rows || h.maxRows || 10); // MENU > Radio list > More / Fewer rows
 
     let rows;
     if (count <= max) {
@@ -937,6 +1030,7 @@ function showView(name) {
         setTimeout(() => el.inNick.focus(), 0);
     } else {
         if (name === 'presets') renderPresetList();
+        if (name === 'hudlist') renderHudInfo();
         if (name === 'chlist') { chl.tab = null; renderChannelList(); post('channelList'); }
         menuSel = name === 'presets' ? Math.max(0, (ui.screen.preset || 1) - 1) : 0;
         document.activeElement && document.activeElement.blur();
@@ -1084,10 +1178,17 @@ function saveNick() {
 
 /* ---------- display: dark / light mode and 5 brightness steps (saved per player) ---------- */
 const BRIGHT = [0.45, 0.6, 0.75, 0.9, 1];
-const display = { mode: 'dark', brightness: 5 };
+const display = { mode: 'dark', brightness: 5, style: 'classic', case: 'black', rows: 0 }; // rows 0 = server default
+const CASE_COLORS = ['black', 'lime'];
 function applyDisplay() {
     const tft = el.tft;
     tft.classList.toggle('light', display.mode === 'light');
+    tft.classList.toggle('cards', display.style === 'cards');
+    const sty = $('menu-style'); if (sty) sty.textContent = display.style === 'cards' ? 'Style: Cards' : 'Style: Classic';
+    const cs = $('menu-case'); if (cs) cs.textContent = display.case === 'lime' ? 'Case: Lime' : 'Case: Black';
+    const qm = $('c-q-mode'); if (qm) qm.textContent = display.mode === 'light' ? 'Day' : 'Night';
+    applyCaseColor();
+    renderCards();
     tft.style.setProperty('--tft-bright', String(BRIGHT[display.brightness - 1] || 1));
     const mode = $('menu-mode'); if (mode) mode.textContent = display.mode === 'light' ? 'Mode: Light' : 'Mode: Dark';
     const bar = $('disp-bar'); if (bar) bar.textContent = '▮'.repeat(display.brightness) + '▯'.repeat(5 - display.brightness);
@@ -1096,8 +1197,26 @@ function setDisplay(change) {
     Object.assign(display, change);
     display.brightness = Math.max(1, Math.min(5, Math.round(display.brightness)));
     if (display.mode !== 'light') display.mode = 'dark';
+    if (display.style !== 'cards') display.style = 'classic';
+    if (!CASE_COLORS.includes(display.case)) display.case = 'black';
     applyDisplay();
-    post('display', { mode: display.mode, brightness: display.brightness });
+    display.rows = Math.max(0, Math.min(30, Math.round(Number(display.rows) || 0)));
+    post('display', { mode: display.mode, brightness: display.brightness, style: display.style, case: display.case, rows: display.rows });
+}
+
+/* ---------- MENU > Radio list: the member list outside the radio (show, size, rows) ---------- */
+function hudSize(step) {
+    const h = ui.layout.hud || (ui.layout.hud = {});
+    h.s = Math.round(Math.max(0.5, Math.min(1.5, (h.s || 1) + step)) * 10) / 10;
+    applyScale();
+    post('layoutQuiet', { layout: ui.layout });
+    renderHudInfo();
+}
+function renderHudInfo() {
+    const info = $('hl-info'); if (!info) return;
+    const s = (ui.layout.hud && ui.layout.hud.s) || 1;
+    info.textContent = `${Math.round(s * 100)}% · ${display.rows || ui.hud.maxRows || 10} rows`;
+    const show = $('hl-show'); if (show) show.textContent = 'Show: ' + (ui.hud.listVisible ? 'on' : 'off');
 }
 
 function menuAction(btn) {
@@ -1119,6 +1238,14 @@ function menuAction(btn) {
         case 'joinChannel': joinTyped(); break;
         case 'saveNick': saveNick(); break;
         case 'displayMode': setDisplay({ mode: display.mode === 'light' ? 'dark' : 'light' }); break;
+        case 'screenStyle': setDisplay({ style: display.style === 'cards' ? 'classic' : 'cards' }); break;
+        case 'hlShow': post('toggleList'); break;
+        case 'hlBigger': hudSize(+0.1); break;
+        case 'hlSmaller': hudSize(-0.1); break;
+        case 'hlMore': setDisplay({ rows: Math.min(30, (display.rows || ui.hud.maxRows || 10) + 1) }); renderHud(); renderHudInfo(); break;
+        case 'hlFewer': setDisplay({ rows: Math.max(3, (display.rows || ui.hud.maxRows || 10) - 1) }); renderHud(); renderHudInfo(); break;
+        case 'hlReset': ui.layout.hud = null; applyScale(); post('layoutQuiet', { layout: ui.layout }); setDisplay({ rows: 0 }); renderHud(); renderHudInfo(); break;
+        case 'caseColor': setDisplay({ case: CASE_COLORS[(CASE_COLORS.indexOf(display.case) + 1) % CASE_COLORS.length] }); break;
         case 'brighter': setDisplay({ brightness: display.brightness + 1 }); break;
         case 'dimmer': setDisplay({ brightness: display.brightness - 1 }); break;
     }
@@ -1496,7 +1623,9 @@ window.addEventListener('message', (event) => {
             }
             applyScale();
             if (cfg.display && typeof cfg.display === 'object') {
-                Object.assign(display, { mode: cfg.display.mode === 'light' ? 'light' : 'dark', brightness: Number(cfg.display.brightness) || 5 });
+                Object.assign(display, { mode: cfg.display.mode === 'light' ? 'light' : 'dark', brightness: Number(cfg.display.brightness) || 5,
+                    style: cfg.display.style === 'cards' ? 'cards' : 'classic', case: CASE_COLORS.includes(cfg.display.case) ? cfg.display.case : 'black',
+                    rows: Number(cfg.display.rows) || 0 });
                 display.brightness = Math.max(1, Math.min(5, display.brightness));
             }
             applyDisplay();
