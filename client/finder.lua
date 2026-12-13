@@ -124,13 +124,13 @@ local function bearing(a, b)
     return (math.deg(math.atan(b.x - a.x, b.y - a.y)) + 360) % 360
 end
 
-local function stop(quiet)
+local function stop(quiet, keepRadio)
     if not active then return end
     active = false
     stopAnim()
     clearCircles()
     NUI.send('finder', { on = false })
-    if onRadio and not Radio.state.open then NUI.send('close') end -- the radio was only up for the game
+    if onRadio and not Radio.state.open and not keepRadio then NUI.send('close') end -- the radio was only up for the game
     onRadio = false
     if not quiet then notify('Signal finder off.') end
 end
@@ -144,9 +144,31 @@ local function start(fromRadio)
     end
     active = true
     if onRadio then
-        notify('Find the nearest tower: follow the arrow, face it with 4 bars to lock on. Radio key to stop.', 'inform')
+        notify('Find the nearest tower: follow the arrow, face it with 4 bars to lock on. Backspace: back to the radio · Esc: put it away.', 'inform')
     else
         notify(('Walk around: the faster it beeps, the better the signal. /radiosignal again to stop.'), 'inform')
+    end
+
+    -- radio game keys: Backspace = back to the radio screen, Esc = stop and put the radio away
+    -- (Esc is held back from the pause menu while the game runs, and for a moment after)
+    if onRadio then
+        CreateThread(function()
+            while active and onRadio do
+                DisableControlAction(0, 200, true) -- Esc (pause menu)
+                DisableControlAction(0, 199, true) -- P (pause menu)
+                if IsDisabledControlJustPressed(0, 200) then
+                    stop(true)
+                    local untilT = GetGameTimer() + 400
+                    while GetGameTimer() < untilT do DisableControlAction(0, 200, true) Wait(0) end
+                    break
+                elseif IsControlJustPressed(0, 194) then -- Backspace
+                    stop(true, true) -- keep the radio up: straight back to its home screen
+                    Radio.open()
+                    break
+                end
+                Wait(0)
+            end
+        end)
     end
 
     -- reading: measure, push to the meter

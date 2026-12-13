@@ -758,3 +758,7 @@ body.list-only .radio { outline: none; cursor: default; }
 @property --c { syntax: '<color>'; inherits: false; initial-value: transparent; }
 body.list-only .hud { z-index: 12; }
 body.list-only .list-edit { z-index: 13; }
+
+/* finder game: keys line at the bottom */
+.tf-keys { margin-top: 3px; text-align: center; font-size: 9.5px; color: #6f7c89; letter-spacing: .3px; }
+.tf-keys kbd { font: 700 9px var(--f-ui); padding: 0 4px; border-radius: 3px; border: 1px solid #3a4550; color: #b8c6d4; background: #151b21; }
