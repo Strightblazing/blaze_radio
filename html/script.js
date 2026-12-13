@@ -52,6 +52,8 @@ const TOUCH = {
     emer: [205, 282, 30, 18, 5], // over the orange button painted on top of the case (EMER)
     soft1: [64, 725, 100, 27, 4], soft3: [165, 725, 100, 27, 4], // LIST | MENU (no middle key: the list shows the count, Scan has a tile)
     x1: [135, 784, 58, 26, 13], // the oval button under the screen: Back
+    power: [21.1, 321.2, 33, 33, 16.5], // the round power key painted on the left of the top bezel (POWER)
+    pwrled: [24.6, 324.7, 26, 26, 13], // its LED ring: follows the radio's state, lit part = battery left
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
 
@@ -62,6 +64,32 @@ let caseUrl = null, casePromise = null;
 // The orange emergency button, painted into the case on the top between the knobs so it is lit like
 // the real knobs (front-left light), sits in a dark socket and carries the same grain as the case.
 const EMER = { x: 292, y: 334.5, r: 18, h: 12, ry: 3, topY: 330, frontY: 338.5 }; // top surface of the case is y 330-338 // socket centre on the top surface, cap half-width and height (case px)
+// Power key: a round button pressed into the front of the top bezel, left side, with an LED ring
+// around it (the ring is a live element, TOUCH.pwrled; the groove it sits in is painted here)
+const POWER = { x: 50, y: 392, r: 13, ring: 15.6 }; // centre, cap radius and ring radius in case.webp pixels
+function paintPower(g) {
+    const { x, y, r, ring } = POWER;
+    const circle = (rad) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); };
+    g.save();
+    // socket: dark recess with a light lip at the bottom (lit from the top like the bezel)
+    circle(ring + 2.2); g.fillStyle = 'rgba(6,6,8,.92)'; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, ring + 2.6, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+    // LED groove: frosted light pipe (dark when off; the live ring lights it)
+    g.strokeStyle = '#1b1d20'; g.lineWidth = 3.4; circle(ring); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 0.8; circle(ring + 0.6); g.stroke();
+    // cap: rubber dome, a touch lighter than the case
+    const cap = g.createRadialGradient(x - r * 0.35, y - r * 0.45, 1, x, y, r);
+    cap.addColorStop(0, '#62666b'); cap.addColorStop(0.55, '#3d4044'); cap.addColorStop(1, '#222427');
+    circle(r); g.fillStyle = cap; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 0.8; circle(r); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 0.8; g.beginPath(); g.arc(x, y, r - 1, Math.PI * 1.1, Math.PI * 1.75); g.stroke();
+    // power symbol, printed light grey
+    g.strokeStyle = 'rgba(228,231,235,.9)'; g.lineWidth = 1.9; g.lineCap = 'round';
+    g.beginPath(); g.arc(x, y + 0.8, 5.8, -Math.PI * 0.3, Math.PI * 1.3); g.stroke();
+    g.beginPath(); g.moveTo(x, y - 6.2); g.lineTo(x, y + 0.6); g.stroke();
+    g.restore();
+}
+
 function paintEmergency(g) {
     const { x, y, r, h, ry, topY, frontY } = EMER;
     const ell = (cx, cy, rx, ry2) => { g.beginPath(); g.ellipse(cx, cy, rx, ry2, 0, 0, Math.PI * 2); };
@@ -218,6 +246,7 @@ function buildCase() {
         g.drawImage(tinted(flameM, grey(face + 24)), mx, my, mw, mh);              // raised flame
         g.drawImage(tinted(codeM, grey(face - 34)), mx, my, mw, mh);               // code cut in
         paintEmergency(g);
+        paintPower(g);
         caseUrl = c.toDataURL('image/png');
         return caseUrl;
     }).catch(() => { caseUrl = 'housings/case.webp'; return caseUrl; });
@@ -619,6 +648,14 @@ function ledState() {
 function renderLed() {
     const mode = ledState();
     for (const k of LED_STATES) el.led.classList.toggle(k, k === mode);
+    // power ring: same state as the LED (colour / blink), and the lit part of the ring is the battery left
+    const ring = $('pwr-led');
+    if (ring) {
+        for (const k of LED_STATES) ring.classList.toggle(k, k === mode);
+        const b = ui.battery || {};
+        const pct = b.enabled === false || b.level == null ? 100 : Math.max(0, Math.min(100, Number(b.level)));
+        ring.style.setProperty('--batt', mode === 'boot' ? '100' : String(pct));
+    }
 }
 
 function setBanner(kind, tag, text) {
@@ -790,8 +827,8 @@ function renderHud() {
     renderTouchMembers();
     const h = ui.layoutMode && !(ui.hud.visible && ui.hud.members.length) ? SAMPLE_HUD : ui.hud;
     el.hud.classList.toggle('hidden', !h.visible);
-    el.listKey.classList.remove('on');
-    renderHudInfo(); // no always-on green bar under LIST: the list itself shows it is on
+    el.listKey.classList.remove('on'); // no always-on green bar under LIST: the list itself shows it is on
+    renderHudInfo(); // keep the Radio list editor in step
     if (!h.visible) return;
 
     const count = h.members.length;
@@ -1030,7 +1067,6 @@ function showView(name) {
         setTimeout(() => el.inNick.focus(), 0);
     } else {
         if (name === 'presets') renderPresetList();
-        if (name === 'hudlist') renderHudInfo();
         if (name === 'chlist') { chl.tab = null; renderChannelList(); post('channelList'); }
         menuSel = name === 'presets' ? Math.max(0, (ui.screen.preset || 1) - 1) : 0;
         document.activeElement && document.activeElement.blur();
@@ -1178,7 +1214,7 @@ function saveNick() {
 
 /* ---------- display: dark / light mode and 5 brightness steps (saved per player) ---------- */
 const BRIGHT = [0.45, 0.6, 0.75, 0.9, 1];
-const display = { mode: 'dark', brightness: 5, style: 'classic', case: 'black', rows: 0 }; // rows 0 = server default
+const display = { mode: 'dark', brightness: 5, style: 'cards', case: 'black', rows: 0 }; // rows 0 = server default
 const CASE_COLORS = ['black', 'lime'];
 function applyDisplay() {
     const tft = el.tft;
@@ -1197,27 +1233,83 @@ function setDisplay(change) {
     Object.assign(display, change);
     display.brightness = Math.max(1, Math.min(5, Math.round(display.brightness)));
     if (display.mode !== 'light') display.mode = 'dark';
-    if (display.style !== 'cards') display.style = 'classic';
+    if (display.style !== 'classic') display.style = 'cards';
     if (!CASE_COLORS.includes(display.case)) display.case = 'black';
     applyDisplay();
     display.rows = Math.max(0, Math.min(30, Math.round(Number(display.rows) || 0)));
     post('display', { mode: display.mode, brightness: display.brightness, style: display.style, case: display.case, rows: display.rows });
 }
 
-/* ---------- MENU > Radio list: the member list outside the radio (show, size, rows) ---------- */
-function hudSize(step) {
-    const h = ui.layout.hud || (ui.layout.hud = {});
-    h.s = Math.round(Math.max(0.5, Math.min(1.5, (h.s || 1) + step)) * 10) / 10;
+/* ---------- MENU > Radio list: an editor right on the member list outside the radio ----------
+   Drag the list to move it, scroll on it or use the slider to resize, pick how many rows, show / hide it.
+   Only the list moves (the radio stays put). Saved quietly when you press Done. */
+var listEdit = $('list-edit'); // var: renderHud can call renderHudInfo before this line runs
+function enterListEdit() {
+    closeMenu();
+    cancelEntry();
+    ui.layoutMode = true;
+    ui.layoutOnly = 'hud';
+    document.body.classList.add('layout', 'list-only');
+    renderHud();
+    el.hud.classList.remove('hidden');
     applyScale();
-    post('layoutQuiet', { layout: ui.layout });
+    listEdit.classList.remove('hidden');
     renderHudInfo();
 }
-function renderHudInfo() {
-    const info = $('hl-info'); if (!info) return;
-    const s = (ui.layout.hud && ui.layout.hud.s) || 1;
-    info.textContent = `${Math.round(s * 100)}% · ${display.rows || ui.hud.maxRows || 10} rows`;
-    const show = $('hl-show'); if (show) show.textContent = 'Show: ' + (ui.hud.listVisible ? 'on' : 'off');
+function exitListEdit(save = true) {
+    if (!ui.layoutOnly) return;
+    ui.layoutMode = false;
+    ui.layoutOnly = null;
+    drag = null;
+    document.body.classList.remove('layout', 'list-only');
+    listEdit.classList.add('hidden');
+    layoutSize.classList.add('hidden');
+    el.hud.classList.remove('drag');
+    renderHud();
+    applyScale();
+    if (save) post('layoutQuiet', { layout: ui.layout });
 }
+function hudScale() { return (ui.layout.hud && ui.layout.hud.s) || 1; }
+// keep the editor panel next to the list (left of it, or right when there's no room), on screen
+function placeListEdit() {
+    if (listEdit.classList.contains('hidden')) return;
+    const r = el.hud.getBoundingClientRect(), pw = listEdit.offsetWidth, ph = listEdit.offsetHeight;
+    let left = r.left - pw - 14;
+    if (left < 8) left = Math.min(window.innerWidth - pw - 8, r.right + 14);
+    const top = Math.max(8, Math.min(window.innerHeight - ph - 8, r.top));
+    listEdit.style.left = left + 'px';
+    listEdit.style.top = top + 'px';
+}
+function renderHudInfo() {
+    if (!listEdit || listEdit.classList.contains('hidden')) return;
+    const s = Math.round(hudScale() * 100), rows = display.rows || ui.hud.maxRows || 10;
+    $('le-size').value = s; $('le-size-v').textContent = s + '%';
+    $('le-rows').value = rows; $('le-rows-v').textContent = rows;
+    $('le-show').checked = !!ui.hud.listVisible;
+    placeListEdit();
+}
+$('le-size').addEventListener('input', (e) => {
+    const p = boxFor(el.hud);
+    p.s = Number(e.target.value) / 100;
+    applyScale();
+    renderHudInfo();
+});
+$('le-rows').addEventListener('input', (e) => {
+    setDisplay({ rows: Number(e.target.value) });
+    renderHud();
+    renderHudInfo();
+});
+$('le-show').addEventListener('change', () => { click(); post('toggleList'); });
+listEdit.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-le]');
+    if (!b) return;
+    click();
+    if (b.dataset.le === 'reset') {
+        ui.layout.hud = null;
+        setDisplay({ rows: 0 });
+        applyScale(); renderHud(); renderHudInfo();
+    } else exitListEdit(true);
+});
 
 function menuAction(btn) {
     if (btn.dataset.go) return showView(btn.dataset.go);
@@ -1239,12 +1331,7 @@ function menuAction(btn) {
         case 'saveNick': saveNick(); break;
         case 'displayMode': setDisplay({ mode: display.mode === 'light' ? 'dark' : 'light' }); break;
         case 'screenStyle': setDisplay({ style: display.style === 'cards' ? 'classic' : 'cards' }); break;
-        case 'hlShow': post('toggleList'); break;
-        case 'hlBigger': hudSize(+0.1); break;
-        case 'hlSmaller': hudSize(-0.1); break;
-        case 'hlMore': setDisplay({ rows: Math.min(30, (display.rows || ui.hud.maxRows || 10) + 1) }); renderHud(); renderHudInfo(); break;
-        case 'hlFewer': setDisplay({ rows: Math.max(3, (display.rows || ui.hud.maxRows || 10) - 1) }); renderHud(); renderHudInfo(); break;
-        case 'hlReset': ui.layout.hud = null; applyScale(); post('layoutQuiet', { layout: ui.layout }); setDisplay({ rows: 0 }); renderHud(); renderHudInfo(); break;
+        case 'listEdit': enterListEdit(); break;
         case 'caseColor': setDisplay({ case: CASE_COLORS[(CASE_COLORS.indexOf(display.case) + 1) % CASE_COLORS.length] }); break;
         case 'brighter': setDisplay({ brightness: display.brightness + 1 }); break;
         case 'dimmer': setDisplay({ brightness: display.brightness - 1 }); break;
@@ -1335,6 +1422,10 @@ function pressKey(key) {
         case 'menu': ui.menuOpen ? closeMenu() : openMenu(); break;
         case 'ok': submitEntry(); break;
         case 'emergency': post('emergency'); break;
+        case 'power': // off: tap to turn on. On: hold to turn off (a tap only says so)
+            if (powerHeld) { powerHeld = false; break; }
+            if (!ui.screen.power) post('powerOn'); else flashBanner('PWR', 'Hold to turn off');
+            break;
         case 'scan': post('scanToggle'); break;
         case 'home': if (ui.menuOpen) closeMenu(); else cancelEntry(); break;
         case 'back': // one step back: menu page -> menu -> closed; off the menu it clears a typed channel
@@ -1345,6 +1436,21 @@ function pressKey(key) {
     }
 }
 
+// power key: hold it while the radio is on to turn it off
+let powerHeld = false, powerTimer = null;
+const powerKey = document.querySelector('[data-key="power"]');
+if (powerKey) {
+    powerKey.addEventListener('pointerdown', () => {
+        powerHeld = false;
+        clearTimeout(powerTimer);
+        if (!ui.screen.power) return;
+        $('pwr-led').classList.add('hold');
+        powerTimer = setTimeout(() => { powerHeld = true; click(); flashBanner('PWR', 'Powering off'); post('powerOff'); closeMenu(); }, 700);
+    });
+    const stop = () => { clearTimeout(powerTimer); $('pwr-led').classList.remove('hold'); };
+    powerKey.addEventListener('pointerup', stop);
+    powerKey.addEventListener('pointerleave', stop);
+}
 document.querySelectorAll('[data-key]').forEach((btn) => {
     btn.addEventListener('click', () => {
         if (btn.dataset.dragged) { delete btn.dataset.dragged; return; } // a knob turn, not a click
@@ -1510,6 +1616,7 @@ function showSize(node, s) {
 [el.radio, el.hud].forEach((node) => {
     node.addEventListener('mousedown', (e) => {
         if (!ui.layoutMode || e.button !== 0) return;
+        if (ui.layoutOnly && node !== el.hud) return; // list editor: the radio stays put
         e.preventDefault();
         const p = boxFor(node);
         drag = { node, p, mx: e.clientX, my: e.clientY, x: p.x, y: p.y };
@@ -1517,11 +1624,13 @@ function showSize(node, s) {
     });
     node.addEventListener('wheel', (e) => {
         if (!ui.layoutMode) return;
+        if (ui.layoutOnly && node !== el.hud) return;
         e.preventDefault();
         const p = boxFor(node);
         p.s = clampS((p.s || 1) + (e.deltaY < 0 ? 0.05 : -0.05));
         applyScale();
         showSize(node, p.s);
+        renderHudInfo();
     }, { passive: false });
 });
 
@@ -1531,6 +1640,7 @@ window.addEventListener('mousemove', (e) => {
     drag.p.y = drag.y + (e.clientY - drag.my) / window.innerHeight;
     placeBox(drag.node, drag.p);
     showSize(drag.node, drag.p.s || 1);
+    placeListEdit();
 });
 
 window.addEventListener('mouseup', () => {
@@ -1563,6 +1673,7 @@ function openRadio(screen) {
 
 function closeRadio() {
     ui.open = false;
+    if (ui.layoutOnly) exitListEdit(true);
     if (ui.layoutMode) return;
     closeMenu();
     cancelEntry();
@@ -1572,7 +1683,7 @@ function closeRadio() {
 
 window.addEventListener('keydown', (e) => {
     if (ui.layoutMode) {
-        if (e.key === 'Escape' || e.key === 'Enter' || e.key === cfg.openKey) { e.preventDefault(); exitLayout(); }
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === cfg.openKey) { e.preventDefault(); if (ui.layoutOnly) exitListEdit(true); else exitLayout(); }
         return;
     }
     if (!ui.open) return;
@@ -1624,7 +1735,7 @@ window.addEventListener('message', (event) => {
             applyScale();
             if (cfg.display && typeof cfg.display === 'object') {
                 Object.assign(display, { mode: cfg.display.mode === 'light' ? 'light' : 'dark', brightness: Number(cfg.display.brightness) || 5,
-                    style: cfg.display.style === 'cards' ? 'cards' : 'classic', case: CASE_COLORS.includes(cfg.display.case) ? cfg.display.case : 'black',
+                    style: cfg.display.style === 'classic' ? 'classic' : 'cards', case: CASE_COLORS.includes(cfg.display.case) ? cfg.display.case : 'black',
                     rows: Number(cfg.display.rows) || 0 });
                 display.brightness = Math.max(1, Math.min(5, display.brightness));
             }

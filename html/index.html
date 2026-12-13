@@ -51,6 +51,7 @@
         <div class="radio-scale">
             <img id="housing" class="housing" src="housings/case.webp" alt="" draggable="false">
             <div id="led" class="led" data-part="led"></div>
+            <div id="pwr-led" class="pwr-led" data-part="pwrled"></div>
 
             <div class="screen-win" data-part="screen">
                 <div id="tft" class="tft off">
@@ -116,24 +117,13 @@
                             <button class="menu-item" data-action="signalFinder">Signal finder</button>
                             <button class="menu-item" data-action="talkStyle" id="menu-talk">Talk style</button>
                             <button class="menu-item" data-go="display">Settings</button>
-                            <button class="menu-item" data-go="hudlist">Radio list</button>
+                            <button class="menu-item" data-action="listEdit">Radio list</button>
                             <button class="menu-item" data-action="layout">Move / resize</button>
                             <button class="menu-item dim" data-action="back">Back</button>
                         </div>
                         <div class="menu-view hidden" data-view="chlist">
                             <div class="menu-title chl-head"><span>CHANNELS</span><span class="chl-tabs"><button class="chl-tab" data-tab="fav">★ FAV</button><button class="chl-tab" data-tab="all">ALL</button></span></div>
                             <div id="chl-list" class="chl-list"></div>
-                        </div>
-                        <div class="menu-view hidden" data-view="hudlist">
-                            <div class="menu-title">RADIO LIST · <span id="hl-info"></span></div>
-                            <button class="menu-item" data-action="hlShow" id="hl-show">Show: on</button>
-                            <button class="menu-item" data-action="hlBigger">Bigger</button>
-                            <button class="menu-item" data-action="hlSmaller">Smaller</button>
-                            <button class="menu-item" data-action="hlMore">More rows</button>
-                            <button class="menu-item" data-action="hlFewer">Fewer rows</button>
-                            <button class="menu-item" data-action="layout">Move it</button>
-                            <button class="menu-item" data-action="hlReset">Reset</button>
-                            <button class="menu-item dim" data-go="home">Back</button>
                         </div>
                         <div class="menu-view hidden" data-view="display">
                             <div class="menu-title">SETTINGS · <span id="disp-bar" title="Brightness"></span></div>
@@ -222,6 +212,7 @@
             </div>
 
             <button class="hit" data-part="emer" data-key="emergency" aria-label="Emergency"></button>
+            <button class="hit" data-part="power" data-key="power" aria-label="Power (tap to turn on, hold to turn off)"></button>
             <button class="hit" data-part="chDown" data-key="chDown" aria-label="Channel knob down"></button>
             <button class="hit" data-part="chUp" data-key="chUp" aria-label="Channel knob up"></button>
             <button class="hit" data-part="volDown" data-key="volDown" aria-label="Volume knob down"></button>
@@ -259,6 +250,14 @@
         <button class="layout-btn primary" data-layout="done">Done</button>
     </div>
     <div id="layout-size" class="layout-size hidden"></div>
+    <!-- MENU > Radio list: edit the member list outside the radio right where it is -->
+    <div id="list-edit" class="list-edit hidden">
+        <div class="le-head"><b>Radio list</b><span>Drag the list to move it</span></div>
+        <label class="le-row"><span>Size</span><input id="le-size" type="range" min="50" max="150" step="5"><em id="le-size-v">100%</em></label>
+        <label class="le-row"><span>Rows</span><input id="le-rows" type="range" min="3" max="30" step="1"><em id="le-rows-v">10</em></label>
+        <label class="le-row le-switch"><span>Show the list</span><input id="le-show" type="checkbox"><i></i></label>
+        <div class="le-btns"><button class="layout-btn" data-le="reset">Reset</button><button class="layout-btn primary" data-le="done">Done</button></div>
+    </div>
 
     <script src="script.js"></script>
 </body>

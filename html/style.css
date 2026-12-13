@@ -711,3 +711,50 @@ body.layout .radio { transition: none; }
 .model-case .tft.cards .tft-soft > span { background: linear-gradient(#34506f, #283f59); border-radius: 5px; }
 /* light mode inverts the whole screen (.tft.light filter): keep the channel card light in both modes */
 .model-case .tft.cards.light .c-chan { filter: invert(1) hue-rotate(180deg); }
+
+/* MENU > Radio list editor */
+body.list-only .radio { outline: none; cursor: default; }
+.list-edit { position: absolute; width: 230px; z-index: 12; padding: 12px 14px; border-radius: 10px; background: rgba(14, 16, 20, .94); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: #e9edf2; font-size: 13px; pointer-events: auto; }
+.list-edit .le-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.list-edit .le-head b { color: #7fe0b0; font-weight: 700; font-size: 14px; }
+.list-edit .le-head span { color: #9aa4b1; font-size: 11.5px; }
+.list-edit .le-row { display: flex; align-items: center; gap: 8px; margin: 7px 0; cursor: pointer; }
+.list-edit .le-row > span { width: 40px; color: #c9d2dc; }
+.list-edit .le-row input[type=range] { flex: 1; accent-color: #26a466; min-width: 0; }
+.list-edit .le-row em { width: 38px; text-align: right; font: 600 12px Consolas, monospace; font-style: normal; color: #7fe0b0; }
+.list-edit .le-switch > span { flex: 1; width: auto; }
+.list-edit .le-switch input { display: none; }
+.list-edit .le-switch i { position: relative; width: 34px; height: 18px; border-radius: 9px; background: #3a4048; transition: background .15s; }
+.list-edit .le-switch i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.list-edit .le-switch input:checked + i { background: #1f8a55; }
+.list-edit .le-switch input:checked + i::after { transform: translateX(16px); }
+.list-edit .le-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* power key LED ring (TOUCH.pwrled): a light pipe around the round power key.
+   Colour and blink follow the status LED; the lit arc (clockwise from the top) is the battery left. */
+.pwr-led { position: absolute; border-radius: 50%; pointer-events: none; --c: transparent; --batt: 100;
+    background: conic-gradient(var(--c) calc(var(--batt) * 1%), rgba(255, 255, 255, .06) 0);
+    -webkit-mask: radial-gradient(circle, transparent 0 calc(50% - 2.4px), #000 calc(50% - 2.1px) calc(50% - .2px), transparent 50%);
+    mask: radial-gradient(circle, transparent 0 calc(50% - 2.4px), #000 calc(50% - 2.1px) calc(50% - .2px), transparent 50%);
+    filter: drop-shadow(0 0 2.5px var(--c)); transition: --c .2s; }
+.pwr-led.idle { --c: #3ee582; animation: pwrBreathe 3s ease-in-out infinite; }
+.pwr-led.rx { --c: #3ee582; }
+.pwr-led.tx { --c: #ff4b3e; }
+.pwr-led.scan { --c: #3ee582; animation: pwrBlink .5s steps(1) infinite; }
+.pwr-led.emer { --c: #ff4b3e; animation: pwrEmer .4s steps(1) infinite; }
+.pwr-led.charging { --c: #ffae1a; animation: pwrBreathe 2.2s ease-in-out infinite; }
+.pwr-led.charged { --c: #2fb86a; }
+.pwr-led.low { --c: #ffae1a; animation: pwrBlink 2s steps(1) infinite; }
+.pwr-led.critical { --c: #ff4b3e; animation: pwrBlink .35s steps(1) infinite; }
+.pwr-led.boot { animation: pwrRainbow 1.5s linear 1 forwards; }
+.pwr-led.hold { --c: #ff4b3e !important; animation: pwrBlink .18s steps(1) infinite !important; }
+@keyframes pwrBreathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes pwrBlink { 0% { opacity: 1; } 50% { opacity: .12; } }
+@keyframes pwrEmer { 0% { --c: #ff4b3e; } 50% { --c: #ff9a1a; } }
+@keyframes pwrRainbow {
+    0% { --c: #ff3b30; transform: rotate(0deg); } 17% { --c: #ff9500; } 33% { --c: #ffd60a; } 50% { --c: #34e07c; }
+    67% { --c: #00c8ff; } 83% { --c: #3d6bff; } 100% { --c: #b44dff; transform: rotate(360deg); }
+}
+@property --c { syntax: '<color>'; inherits: false; initial-value: transparent; }
+body.list-only .hud { z-index: 12; }
+body.list-only .list-edit { z-index: 13; }

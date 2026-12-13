@@ -313,6 +313,9 @@ Config.JobPresets = {
     -- police = { [1] = 911, [2] = 912, [3] = 916 },
 }
 
+-- Screen style for players who haven't picked one (MENU > Settings > Style): 'cards' or 'classic'
+Config.ScreenStyle = 'cards'
+
 -- Radio case colour: 'black' or 'lime'. Players can change theirs in MENU > Settings > Case;
 -- until they do, they get their job's colour (job name or Qbox type), otherwise Default.
 Config.CaseColor = {

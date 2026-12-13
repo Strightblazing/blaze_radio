@@ -608,7 +608,7 @@ local function loadDisplay()
     return {
         mode = data.mode == 'light' and 'light' or 'dark',
         brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))),
-        style = data.style == 'cards' and 'cards' or 'classic',
+        style = (data.style == 'cards' or data.style == 'classic') and data.style or (Config.ScreenStyle == 'classic' and 'classic' or 'cards'),
         case = case,
         rows = math.max(0, math.min(30, math.floor(tonumber(data.rows) or 0))),
     }
