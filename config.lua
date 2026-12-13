@@ -118,7 +118,12 @@ Config.Tones = {
 }
 
 -- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).
--- Uses Pazeee_NewRadioEmotes when that resource is started; otherwise the GTA handheld radio prop.
+-- Which styles a player can pick (/radioanim or MENU > Talk style), best first:
+--   1. Paid: Pazeee's New Radio Emote Pack (resource Pazeee_NewRadioEmotes) when it is started  -> Config.PazeeeStyles
+--   2. Free: any free pack that streams its animation (e.g. ultra@walkie_talkie, which scully_emotemenu
+--      and rpemotes include) -> Config.FreeStyles entries with a dict that exists
+--   3. Always: GTA's own animations (Config.FreeStyles 'gta_*'), nothing to install
+-- A style whose pack is not running is hidden, and players who picked it get the best default instead.
 -- Signal finder (/radiosignal or MENU > Signal finder): like a metal detector. The radio beeps faster and
 -- higher the stronger the signal, a meter shows strength and which way the tower is, and your character
 -- holds the radio out and sweeps it side to side while standing still. Off = /radiosignal shows a text report.
@@ -160,9 +165,11 @@ Config.HoldAnim = {
 Config.TalkAnim = {
     Enabled = true,
     Pazeee = true,           -- use Pazeee_NewRadioEmotes if it is running
-    Default = 'pradioa',     -- style for players who never picked one (/radioanim to pick)
+    Default = 'pradioa',     -- default with the paid pack running (players who never picked a style)
+    FreeDefault = 'walkie',  -- default without it (falls back to 'gta_mouth' if the free walkie animation is missing)
     WeakSignal = 'pradioi',  -- Pazeee style played instead while your signal is weak (1 bar or less). false = off
-    -- Fallback when Pazeee is off or missing: hold the GTA radio prop up to the mouth
+    FreeWeakSignal = 'gta_up', -- the same without the paid pack. false = off
+    -- Last resort if no style above can play: hold the GTA radio prop up to the mouth
     Fallback = {
         dict = 'cellphone@', anim = 'cellphone_text_read_base',
         prop = 'prop_cs_hand_radio', bone = 28422,
@@ -170,7 +177,18 @@ Config.TalkAnim = {
     },
 }
 
--- Pazeee_NewRadioEmotes styles (dict, clip, label, prop bone + placement or nil for no prop)
+-- Free talk styles (dict, clip, label, prop bone + placement or nil for no prop). Shown only when the
+-- animation exists in the game, so a pack style appears by itself once a resource streams it.
+Config.FreeStyles = {
+    { id = 'walkie',       label = 'Walkie-talkie (free pack)', dict = 'ultra@walkie_talkie', clip = 'walkie_talkie', bone = 18905, pos = vec3(0.14, 0.03, 0.03), rot = vec3(-105.877, -10.9432, -33.7212) },
+    { id = 'gta_mouth',    label = 'GTA: handheld to mouth',    dict = 'cellphone@', clip = 'cellphone_text_read_base', bone = 28422, pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0) },
+    { id = 'gta_ear',      label = 'GTA: handheld to ear',      dict = 'cellphone@', clip = 'cellphone_call_listen_base', bone = 28422, pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0) },
+    { id = 'gta_shoulder', label = 'GTA: shoulder radio',       dict = 'random@arrests', clip = 'generic_radio_chatter' },
+    -- not in the picker: played automatically (TalkAnim.FreeWeakSignal)
+    { id = 'gta_up',       label = 'GTA: radio held up',        hidden = true, dict = 'amb@world_human_tourist_mobile@male@base', clip = 'base', bone = 28422, pos = vec3(0.0, 0.0, 0.0), rot = vec3(0.0, 0.0, 0.0) },
+}
+
+-- Pazeee_NewRadioEmotes styles, the paid pack (dict, clip, label, prop bone + placement or nil for no prop)
 Config.PazeeeStyles = {
     { id = 'pradioa', label = 'Handheld, right front', dict = 'pazeee@radioa@animations', clip = 'pazeee@radioa@clip', bone = 57005, pos = vec3(0.160, 0.060, -0.010), rot = vec3(-119.52, -157.824, 46.041) },
     { id = 'pradiob', label = 'Handheld, left front', dict = 'pazeee@radiob@animations', clip = 'pazeee@radiob@clip', bone = 18905, pos = vec3(0.141, 0.066, 0.0110), rot = vec3(-120.8, -33.752, -32.259) },

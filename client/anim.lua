@@ -15,25 +15,40 @@ local function pazeeeOn()
     return TA.Pazeee ~= false and GetResourceState(PAZEEE) == 'started'
 end
 
+-- a free style can play when its animation exists (GTA's own, or streamed by any running resource)
+local function freeOk(s)
+    return s.dict and DoesAnimDictExist(s.dict)
+end
+
+-- the style with this id if it can play right now (paid pack running / animation present), else nil
 local function styleById(id)
+    if not id or id == false then return nil end
+    if id == 'gta' then id = 'gta_mouth' end -- saved by older versions
     for _, s in ipairs(Config.PazeeeStyles or {}) do
-        if s.id == id then return s end
+        if s.id == id then return pazeeeOn() and s or nil end
     end
+    for _, s in ipairs(Config.FreeStyles or {}) do
+        if s.id == id then return freeOk(s) and s or nil end
+    end
+end
+
+-- default for players who never picked (or picked a style that can't play now): paid > free > GTA
+local function defaultStyle()
+    return (pazeeeOn() and styleById(TA.Default or 'pradioa')) or styleById(TA.FreeDefault or 'walkie') or styleById('gta_mouth')
 end
 
 -- The style to play right now: { dict, clip, prop?, bone?, pos?, rot? } or nil for none
 local function currentStyle()
-    local pick = GetResourceKvpString(KVP) or TA.Default or 'pradioa'
+    local pick = GetResourceKvpString(KVP)
     if pick == 'none' then return nil end
-    if pick ~= 'gta' and pazeeeOn() then
-        local s = styleById(pick) or styleById(TA.Default or 'pradioa')
-        -- weak signal: hold the radio up, searching for a better link
-        if TA.WeakSignal and s and s.bone and Radio.signalBars and Radio.signalBars() <= 1 then
-            s = styleById(TA.WeakSignal) or s
-        end
-        if s then
-            return { dict = s.dict, clip = s.clip, prop = s.bone and 'prop_cs_hand_radio' or nil, bone = s.bone, pos = s.pos, rot = s.rot }
-        end
+    local s = styleById(pick) or defaultStyle()
+    -- weak signal: hold the radio up, searching for a better link (handheld styles only)
+    if s and s.bone and Radio.signalBars and Radio.signalBars() <= 1 then
+        local w = (pazeeeOn() and styleById(TA.WeakSignal)) or styleById(TA.FreeWeakSignal)
+        if w then s = w end
+    end
+    if s then
+        return { dict = s.dict, clip = s.clip, prop = s.bone and (s.prop or 'prop_cs_hand_radio') or nil, bone = s.bone, pos = s.pos, rot = s.rot }
     end
     local f = TA.Fallback or {}
     return { dict = f.dict, clip = f.anim, prop = f.prop, bone = f.bone, pos = f.pos, rot = f.rot }
@@ -88,7 +103,9 @@ end)
 
 -- Style picker
 function Radio.openTalkStyleMenu()
-    local pick = GetResourceKvpString(KVP) or TA.Default or 'pradioa'
+    local pick = GetResourceKvpString(KVP)
+    if pick == 'gta' then pick = 'gta_mouth' end
+    if pick ~= 'none' and not styleById(pick) then pick = (defaultStyle() or {}).id end -- show what actually plays
     local options = {}
     local function add(id, title, desc)
         options[#options + 1] = {
@@ -103,10 +120,12 @@ function Radio.openTalkStyleMenu()
     end
     if pazeeeOn() then
         for _, s in ipairs(Config.PazeeeStyles or {}) do
-            if not s.hidden then add(s.id, s.label, s.bone and 'Holds the radio' or 'No prop') end
+            if not s.hidden then add(s.id, s.label, (s.bone and 'Holds the radio' or 'No prop') .. ' · New Radio Emote Pack') end
         end
     end
-    add('gta', 'GTA handheld radio', 'Holds the GTA radio prop')
+    for _, s in ipairs(Config.FreeStyles or {}) do
+        if not s.hidden and freeOk(s) then add(s.id, s.label, s.bone and 'Holds the radio' or 'No prop') end
+    end
     add('none', 'No animation', nil)
     lib.registerContext({ id = 'blaze_radio_talkstyle', title = 'Radio talk style', options = options })
     lib.showContext('blaze_radio_talkstyle')
