@@ -57,7 +57,7 @@ local function allTowers()
         end
     end
     for _, t in ipairs(GlobalState.blazeRadioTowers or {}) do
-        if not down['pl:' .. t.id] then
+        if not down['pl:' .. t.id] and not t.off then
             list[#list + 1] = { label = t.label, short = t.short, coords = vec3(t.x, t.y, t.z), range = t.range, key = 'pl:' .. t.id, id = t.id }
         end
     end

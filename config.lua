@@ -374,24 +374,27 @@ Config.Stations = {
 Config.TowerPlacement = {
     Enabled = true,
     Admin = 'group.admin',   -- ace that may use /radiotowers
-    DefaultRange = 1000.0,
+    DefaultRange = 1000.0,   -- for a model typed by hand (not in Props)
     DrawDistance = 600.0,    -- props spawn for players within this distance
+    -- range = how far each prop reaches (meters), the starting value when you place it (you can still change it).
+    -- Bigger hardware reaches further: big lattice masts and dishes > cell / radio masts > rooftop masts > small aerials.
+    -- (The built-in landmark towers in Config.Towers reach 2000-4500 m.)
     Props = {
-        { model = 'prop_mobile_mast_1',      label = 'Cell mast (tall)' },
-        { model = 'prop_mobile_mast_2',      label = 'Cell mast (short)' },
-        { model = 'prop_radiomast01',        label = 'Radio mast' },
-        { model = 'prop_radiomast02',        label = 'Radio mast 2' },
-        { model = 'prop_mast_01',            label = 'Lattice mast' },
-        { model = 'prop_air_mast_01',        label = 'Airport mast' },
-        { model = 'prop_air_mast_02',        label = 'Airport mast 2' },
-        { model = 'ba_prop_battle_mast_01a', label = 'Rooftop mast' },
-        { model = 'bkr_prop_mast_01a',       label = 'Small mast' },
-        { model = 'prop_aerial_01a',         label = 'Rooftop aerial A' },
-        { model = 'prop_aerial_01b',         label = 'Rooftop aerial B' },
-        { model = 'prop_aerial_01c',         label = 'Rooftop aerial C' },
-        { model = 'prop_aerial_01d',         label = 'Rooftop aerial D' },
-        { model = 'prop_satdish_l_01',       label = 'Satellite dish (large)' },
-        { model = 'prop_satdish_l_02',       label = 'Satellite dish (large) 2' },
+        { model = 'prop_mast_01',            label = 'Lattice mast',             range = 3000 },
+        { model = 'prop_satdish_l_01',       label = 'Satellite dish (large)',   range = 3000 },
+        { model = 'prop_satdish_l_02',       label = 'Satellite dish (large) 2', range = 3000 },
+        { model = 'prop_mobile_mast_1',      label = 'Cell mast (tall)',         range = 2500 },
+        { model = 'prop_radiomast01',        label = 'Radio mast',               range = 2000 },
+        { model = 'prop_radiomast02',        label = 'Radio mast 2',             range = 2000 },
+        { model = 'prop_air_mast_01',        label = 'Airport mast',             range = 1800 },
+        { model = 'prop_air_mast_02',        label = 'Airport mast 2',           range = 1800 },
+        { model = 'prop_mobile_mast_2',      label = 'Cell mast (short)',        range = 1500 },
+        { model = 'ba_prop_battle_mast_01a', label = 'Rooftop mast',             range = 1200 },
+        { model = 'bkr_prop_mast_01a',       label = 'Small mast',               range = 800 },
+        { model = 'prop_aerial_01a',         label = 'Rooftop aerial A',         range = 600 },
+        { model = 'prop_aerial_01b',         label = 'Rooftop aerial B',         range = 600 },
+        { model = 'prop_aerial_01c',         label = 'Rooftop aerial C',         range = 600 },
+        { model = 'prop_aerial_01d',         label = 'Rooftop aerial D',         range = 600 },
     },
 }
 

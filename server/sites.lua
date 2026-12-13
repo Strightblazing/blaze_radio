@@ -179,7 +179,10 @@ end)
 ---------------------------------------------------------------------
 local towers = {} -- array, same shape as GlobalState.blazeRadioTowers
 
+local placedOff = {} -- [tostring(tower id)] = true: placed towers an admin turned off (saved in blaze_radio_settings)
+
 local function publishTowers()
+    for i = 1, #towers do towers[i].off = placedOff[tostring(towers[i].id)] or nil end
     GlobalState.blazeRadioTowers = towers
 end
 
@@ -247,6 +250,7 @@ lib.callback.register('blaze_radio:towers:delete', function(src, id)
     for i = 1, #towers do
         if towers[i].id == id then
             MySQL.query.await('DELETE FROM blaze_radio_towers WHERE id = ?', { id })
+            placedOff[tostring(id)] = nil
             Logs.log('tower', src, ('Deleted tower "%s".'):format(towers[i].label), { Tower = id })
             table.remove(towers, i)
             publishTowers()
@@ -285,9 +289,13 @@ MySQL.ready(function()
         if edits[row.key] then
             local ok, v = pcall(json.decode, row.value)
             if ok and type(v) == 'table' then edits[row.key] = v end
+        elseif row.key == 'placedOff' then
+            local ok, v = pcall(json.decode, row.value)
+            if ok and type(v) == 'table' then placedOff = v end
         end
     end
     publishEdits()
+    publishTowers()
 end)
 
 local function builtinByLabel(label)
@@ -347,6 +355,23 @@ lib.callback.register('blaze_radio:towers:edit', function(src, id, data)
             t.label, t.short, t.range = label, short, range
             publishTowers()
             Logs.log('tower', src, ('Edited tower "%s".'):format(label), { Tower = id, Range = ('%d m (was %d m)'):format(range, old) })
+            return true
+        end
+    end
+    return false, 'Tower not found.'
+end)
+
+-- turn a placed tower off (radios stop linking to it) or back on
+lib.callback.register('blaze_radio:towers:setOff', function(src, id, off)
+    if not isAdmin(src) then return false, 'Not allowed.' end
+    id = tonumber(id)
+    for i = 1, #towers do
+        if towers[i].id == id then
+            placedOff[tostring(id)] = off == true or nil
+            MySQL.query.await('INSERT INTO blaze_radio_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)',
+                { 'placedOff', json.encode(next(placedOff) and placedOff or {}) })
+            publishTowers()
+            Logs.log('tower', src, ('Tower "%s": %s.'):format(towers[i].label, off and 'Turned off' or 'Turned on'), { Tower = id })
             return true
         end
     end
@@ -425,7 +450,7 @@ local function towerByKey(key)
     end
     local id = tonumber(key:match('^pl:(%d+)$'))
     for i = 1, #towers do
-        if towers[i].id == id then return { label = towers[i].label, coords = vec3(towers[i].x, towers[i].y, towers[i].z) } end
+        if towers[i].id == id and not towers[i].off then return { label = towers[i].label, coords = vec3(towers[i].x, towers[i].y, towers[i].z) } end
     end
 end
 
@@ -703,6 +728,14 @@ CreateThread(function()
         end
         if changed then publishDown() end
     end
+end)
+
+lib.addCommand('radiolocate', {
+    help = 'Debug: find radio masts on the map, show their range, make one a tower',
+    restricted = T.Admin,
+}, function(src)
+    if not T.Enabled then return notify(src, 'Tower placement is turned off.', 'error') end
+    TriggerClientEvent('blaze_radio:client:locate', src)
 end)
 
 lib.addCommand('radiotowers', {
