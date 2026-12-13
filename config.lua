@@ -23,7 +23,7 @@ Config.OpenKey = 'F10'
 
 -- Channel range. Decimals are allowed (3.5). Channels are rounded to this many decimal places.
 Config.MinChannel = 1
-Config.MaxChannel = 500
+Config.MaxChannel = 999 -- keep it above your highest channel (the default plan uses 911-921)
 Config.ChannelDecimals = 2
 
 -- Locked channels need the player to be on duty (true) or only have the job (false)

@@ -243,6 +243,16 @@ end
 
 CreateThread(registerChecks)
 
+-- A channel above Config.MaxChannel (or below MinChannel) can never be joined: say so at start
+CreateThread(function()
+    for ch, c in pairs(Config.Channels) do
+        if type(ch) == 'number' and (ch > Config.MaxChannel or ch < Config.MinChannel) then
+            print(('^3[blaze_radio] Channel %s (%s) is outside Config.MinChannel-MaxChannel (%s-%s): nobody can join it. Raise Config.MaxChannel.^0'):format(
+                tostring(ch), c.label or '?', Config.MinChannel, Config.MaxChannel))
+        end
+    end
+end)
+
 AddEventHandler('onResourceStart', function(res)
     if res == 'pma-voice' then
         checked = {}

@@ -7,7 +7,7 @@ const cfg = {
     clickVolume: 0.15,
     maxNickname: 24,
     minChannel: 1,
-    maxChannel: 500,
+    maxChannel: 999,
     staticVolume: 0.3,
 };
 
