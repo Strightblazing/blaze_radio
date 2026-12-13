@@ -252,6 +252,41 @@
     </div>
     <div id="layout-size" class="layout-size hidden"></div>
     <!-- MENU > Radio list: edit the member list outside the radio right where it is -->
+    <!-- Tower sabotage: panel bypass mini-game -->
+    <div id="bypass" class="bypass hidden">
+        <div class="bp-panel">
+            <div class="bp-head">
+                <div class="bp-brand">CELLTOWA SITE CONTROLLER<span id="bp-site"></span></div>
+                <div class="bp-steps"><span id="bp-s1" class="on">1 · ACCESS CODE</span><span id="bp-s2">2 · REROUTE FEED</span></div>
+            </div>
+            <div class="bp-timer"><i id="bp-time-bar"></i><b id="bp-time">0:00</b></div>
+
+            <div id="bp-code" class="bp-stage">
+                <div class="bp-left">
+                    <div id="bp-slots" class="bp-slots"></div>
+                    <div id="bp-pad" class="bp-pad"></div>
+                    <div class="bp-help">Find the code. Every digit is different.<br><b class="pg x">●</b> right digit, right spot · <b class="pg n">○</b> right digit, wrong spot</div>
+                </div>
+                <div class="bp-right">
+                    <div class="bp-log-head"><span>ATTEMPTS</span><span id="bp-left"></span></div>
+                    <div id="bp-log" class="bp-log"></div>
+                </div>
+            </div>
+
+            <div id="bp-route" class="bp-stage hidden">
+                <div class="bp-grid-wrap">
+                    <div id="bp-feed" class="bp-end feed">FEED ▶</div>
+                    <svg id="bp-grid" class="bp-grid"></svg>
+                    <div id="bp-load" class="bp-end load">▶ LOAD</div>
+                </div>
+                <div class="bp-help">Click a piece to turn it (right-click: the other way). Bring the tower feed to the dummy load.</div>
+            </div>
+
+            <div id="bp-msg" class="bp-msg"></div>
+            <div class="bp-foot"><kbd>Esc</kbd> back off (lockout, no alarm)</div>
+        </div>
+    </div>
+
     <div id="list-edit" class="list-edit hidden">
         <div class="le-head"><b>Radio list</b><span>Drag the list to move it</span></div>
         <label class="le-row"><span>Size</span><input id="le-size" type="range" min="50" max="150" step="5"><em id="le-size-v">100%</em></label>

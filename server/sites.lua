@@ -458,9 +458,198 @@ lib.callback.register('blaze_radio:sabotage:can', function(src, key)
     return true
 end)
 
+---------------------------------------------------------------------
+-- Panel bypass mini-game (Config.Sabotage.Puzzle). The server makes the puzzle and checks every answer.
+--   Stage 1: crack the panel code (digits, no repeats). Feedback: exact = right digit right spot, near = right digit wrong spot.
+--   Stage 2: rotate wire tiles so the feed (left edge) reaches the dummy load (right edge).
+---------------------------------------------------------------------
+local PZ = SB.Puzzle or {}
+local sessions = {} -- [src] = { key, stage, code, tries, deadline, grid, solved }
+local N_, E_, S_, W_ = 1, 2, 4, 8
+local DIRS = { { N_, -1, 0, S_ }, { E_, 0, 1, W_ }, { S_, 1, 0, N_ }, { W_, 0, -1, E_ } } -- bit, drow, dcol, opposite
+local BASE = { 5, 3, 7 } -- tile types: 1 straight (N+S), 2 corner (N+E), 3 tee (N+E+S)
+
+local function rotMask(m, r)
+    r = r % 4
+    return ((m << r) | (m >> (4 - r))) & 15
+end
+
+-- is the feed (west of row feed, col 1) connected to the load (east of row load, col n)?
+local function routed(g, rots)
+    local n = g.n
+    local function mask(r, c) return rotMask(BASE[g.types[(r - 1) * n + c]], rots[(r - 1) * n + c] or 0) end
+    if mask(g.feed, 1) & W_ == 0 then return false end
+    local seen, stack = { [(g.feed - 1) * n + 1] = true }, { { g.feed, 1 } }
+    while #stack > 0 do
+        local cell = table.remove(stack)
+        local r, c = cell[1], cell[2]
+        local m = mask(r, c)
+        if r == g.load and c == n and m & E_ ~= 0 then return true end
+        for _, d in ipairs(DIRS) do
+            local nr, nc = r + d[2], c + d[3]
+            if m & d[1] ~= 0 and nr >= 1 and nr <= n and nc >= 1 and nc <= n then
+                local i = (nr - 1) * n + nc
+                if not seen[i] and mask(nr, nc) & d[4] ~= 0 then
+                    seen[i] = true
+                    stack[#stack + 1] = { nr, nc }
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- random self-avoiding path from the left edge to the right edge, then scramble every tile
+local function makeGrid()
+    local n = math.max(4, math.min(7, PZ.GridSize or 5))
+    for _ = 1, 200 do
+        local feed, load = math.random(n), math.random(n)
+        local path, seen = {}, {}
+        local function walk(r, c)
+            seen[(r - 1) * n + c] = true
+            path[#path + 1] = { r, c }
+            if c == n and r == load then return true end
+            local order = { 1, 2, 3, 4 }
+            for i = 4, 2, -1 do local j = math.random(i); order[i], order[j] = order[j], order[i] end
+            for _, k in ipairs(order) do
+                local d = DIRS[k]
+                local nr, nc = r + d[2], c + d[3]
+                if nr >= 1 and nr <= n and nc >= 1 and nc <= n and not seen[(nr - 1) * n + nc] and #path < n * n * 0.6 then
+                    if walk(nr, nc) then return true end
+                end
+            end
+            path[#path] = nil
+            return false
+        end
+        if walk(feed, 1) and #path >= n + 2 then
+            local need = {}
+            for i, p in ipairs(path) do
+                local m = 0
+                local prev, nxt = path[i - 1], path[i + 1]
+                if not prev then m = m | W_ end
+                if not nxt then m = m | E_ end
+                for k = 1, 2 do -- not ipairs: prev is nil on the first tile
+                    local q = k == 1 and prev or nxt
+                    if q then
+                        for _, d in ipairs(DIRS) do
+                            if q[1] == p[1] + d[2] and q[2] == p[2] + d[3] then m = m | d[1] end
+                        end
+                    end
+                end
+                need[(p[1] - 1) * n + p[2]] = m
+            end
+            local types, rots, sol = {}, {}, {}
+            for i = 1, n * n do
+                if need[i] then
+                    local straight = need[i] == 5 or need[i] == 10
+                    types[i] = straight and 1 or 2
+                    for r = 0, 3 do if rotMask(BASE[types[i]], r) == need[i] then sol[i] = r break end end
+                else
+                    types[i] = math.random(100) <= (PZ.Decoys or 35) and 3 or math.random(2)
+                end
+                rots[i] = math.random(0, 3)
+            end
+            local g = { n = n, feed = feed, load = load, types = types }
+            if not routed(g, rots) then return g, rots, sol end -- sol: one answer (tests only)
+        end
+    end
+end
+
+local function newCode()
+    local len = math.max(3, math.min(6, PZ.CodeLength or 4))
+    local digits = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }
+    for i = 10, 2, -1 do local j = math.random(i); digits[i], digits[j] = digits[j], digits[i] end
+    local code = ''
+    for i = 1, len do code = code .. digits[i] end
+    return code
+end
+
+-- failed or gave up: lockout for this player; a real failure also trips the site alarm
+local function failSession(src, reason)
+    local ses = sessions[src]
+    sessions[src] = nil
+    if not ses then return end
+    local player = playerOf(src)
+    if player then
+        local cid = player.PlayerData.citizenid
+        local untilT = os.time() + (PZ.FailCooldown or 300)
+        if not playerCooldown[cid] or playerCooldown[cid] < untilT then playerCooldown[cid] = untilT end
+    end
+    local t = towerByKey(ses.key)
+    if reason ~= 'abort' and PZ.FailAlarm ~= false and t and SB.AlertJobs then
+        for _, p in pairs(exports.qbx_core:GetQBPlayers()) do
+            if Config.JobInList(p.PlayerData.job, SB.AlertJobs) then
+                TriggerClientEvent('blaze_radio:client:towerAlert', p.PlayerData.source, { label = t.label, coords = t.coords, tamper = true })
+            end
+        end
+    end
+    Logs.log('tower', src, ('Failed to sabotage tower "%s" (%s).'):format(t and t.label or ses.key, reason), { Tower = ses.key })
+end
+
+lib.callback.register('blaze_radio:sabotage:start', function(src, key)
+    local t, err = sabotageCheck(src, key)
+    if not t then return false, err end
+    local code = newCode()
+    sessions[src] = { key = key, stage = 1, code = code, tries = 0, deadline = os.time() + (PZ.CodeTime or 90) + 2 }
+    return true, { length = #code, tries = PZ.CodeTries or 7, time = PZ.CodeTime or 90, label = t.label }
+end)
+
+lib.callback.register('blaze_radio:sabotage:guess', function(src, guess)
+    local ses = sessions[src]
+    if not ses or ses.stage ~= 1 then return false end
+    if os.time() > ses.deadline then failSession(src, 'timeout') return { failed = true, reason = 'timeout', code = ses.code } end
+    guess = tostring(guess or '')
+    if #guess ~= #ses.code or not guess:match('^%d+$') then return false end
+    for i = 1, #guess do if guess:find(guess:sub(i, i), i + 1, true) then return false end end -- no repeats
+    ses.tries = ses.tries + 1
+    local exact, near = 0, 0
+    for i = 1, #guess do
+        local d = guess:sub(i, i)
+        if ses.code:sub(i, i) == d then exact = exact + 1 elseif ses.code:find(d, 1, true) then near = near + 1 end
+    end
+    local left = (PZ.CodeTries or 7) - ses.tries
+    if exact == #ses.code then
+        local g, rots = makeGrid()
+        if not g then failSession(src, 'abort') return { failed = true, reason = 'error' } end
+        ses.stage, ses.grid, ses.deadline = 2, g, os.time() + (PZ.GridTime or 45) + 2
+        return { exact = exact, near = near, left = left, solved = true,
+            grid = { n = g.n, feed = g.feed, load = g.load, types = g.types, rots = rots, time = PZ.GridTime or 45 } }
+    end
+    if left <= 0 then
+        local code = ses.code
+        failSession(src, 'tries')
+        return { exact = exact, near = near, left = 0, failed = true, reason = 'tries', code = code }
+    end
+    return { exact = exact, near = near, left = left }
+end)
+
+lib.callback.register('blaze_radio:sabotage:route', function(src, rots)
+    local ses = sessions[src]
+    if not ses or ses.stage ~= 2 or type(rots) ~= 'table' then return false end
+    if os.time() > ses.deadline then failSession(src, 'timeout') return false, 'timeout' end
+    local clean = {}
+    for i = 1, ses.grid.n * ses.grid.n do clean[i] = math.floor(tonumber(rots[i]) or 0) % 4 end
+    if not routed(ses.grid, clean) then return false end
+    ses.stage, ses.solved = 3, true
+    ses.deadline = os.time() + math.ceil((SB.Time or 12000) / 1000) + 30
+    return true
+end)
+
+lib.callback.register('blaze_radio:sabotage:fail', function(src, reason)
+    failSession(src, reason == 'abort' and 'abort' or 'timeout')
+    return true
+end)
+
+AddEventHandler('playerDropped', function() sessions[source] = nil end)
+
 lib.callback.register('blaze_radio:sabotage:done', function(src, key)
     local t, player = sabotageCheck(src, key)
     if not t then return false, player end
+    if PZ.Enabled ~= false then -- the mini-game must have been solved, for this tower, just now
+        local ses = sessions[src]
+        sessions[src] = nil
+        if not ses or not ses.solved or ses.key ~= key or os.time() > ses.deadline then return false, 'The panel locked you out.' end
+    end
     if SB.RemoveItem and not exports.ox_inventory:RemoveItem(src, SB.Item, 1) then return false, 'You need the right tools.' end
     local now = os.time()
     down[key] = { untilT = now + (SB.Duration or 600), label = t.label }

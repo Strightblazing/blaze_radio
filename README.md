@@ -37,7 +37,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Base stations: desk radios admins place in stations (`/radiochannels` > Base stations) with any GTA prop. Use one with ox_target (Use base station): no handheld or battery needed, always full signal, works when towers are down. A console menu switches between the station's channels and shows who is on. Walk away and you go back to your handheld's channel. Room speaker: people near the desk hear its channel quietly without a radio. Antenna: each base station is a small tower (500 m by default). Standing near one charges your handheld.
 - In-game tower editing (`/radiotowers`): change any tower's range, turn built-in towers off, set where people reach them, and tune signal strength (bar levels, building penalty, vehicle boosts). Saved in the database; config.lua stays as it is and "Reset to config.lua" undoes it.
 - Tower info: open a tower in `/radiotowers` or target one (ox_target) to see its status, your signal from it where you stand, distance and range, whether you're linked to it, and how many radios are linked right now.
-- Tower sabotage: civilians with a `tower_toolkit` target a tower, pass a skill check and take it offline for 10 minutes. Police get an alarm and a blip, police and mechanics can repair it early on the spot, and there's a cooldown per tower and per player.
+- Tower sabotage: civilians with a `tower_toolkit` target a tower and beat the panel bypass mini-game to take it offline for 10 minutes. Stage 1: crack the access code (every digit different; ● right digit right spot, ○ right digit wrong spot; 7 tries, 90 s). Stage 2: turn the wire pieces so the tower feed reaches the dummy load (45 s). The server makes the puzzle and checks every answer. Failing trips a tamper alarm for police and locks you out for 5 minutes; Esc twice backs off (lockout, no alarm). `Config.Sabotage.Puzzle` tunes it, or turns it off for the old skill check. Police get an alarm and a blip, police and mechanics can repair it early on the spot, and there's a cooldown per tower and per player.
 - The radio is an `ox_inventory` item. Players who drop, store or lose it are disconnected from the channel.
 
 ## Install
@@ -149,7 +149,7 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 - `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
 - `Config.Stations`: base stations (use and stay distance, room speaker range and volume, antenna range, charging, desk props).
 - `Config.Builder`: who can use `/radiochannels`. `Config.JobPresets`: default presets per job (easier in game).
-- `Config.Sabotage`: on or off, the item, who can't sabotage, how long a tower stays down, cooldowns, the skill check, who gets the alarm and who can repair.
+- `Config.Sabotage`: on or off, the item, who can't sabotage, how long a tower stays down, cooldowns, the panel bypass mini-game (`Puzzle`: code length and tries, grid size, time limits, fail lockout, tamper alarm) or the old skill check, who gets the alarm and who can repair.
 - `Config.SignalFinder`: on or off, beeps, the sweep (angle and speed), timeout, and the animation (Pazeee "bad signal" style or the GTA fallback). Off = `/radiosignal` shows a text report instead.
 - `Config.HoldAnim`: on or off, and the animation and prop shown while the radio is open.
 - `Config.ManDown`: on or off, which jobs, the countdown and the cancel key.

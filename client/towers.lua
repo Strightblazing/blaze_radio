@@ -495,6 +495,35 @@ end
 
 local WORK = { dict = 'mini@repair', clip = 'fixing_a_ped' }
 
+-- Panel bypass mini-game: the screen plays it, the server checks every answer. Returns true when solved.
+local bypass -- { p = promise } while the panel is open
+function Radio.panelBypass(t)
+    local ok, info = lib.callback.await('blaze_radio:sabotage:start', false, t.key)
+    if not ok then notify(info or 'You can\'t do that.', 'error') return false end
+    if Radio.state.open then Radio.close() end
+    bypass = { p = promise.new() }
+    NUI.send('bypass', { on = true, length = info.length, tries = info.tries, time = info.time, label = info.label })
+    NUI.focus(true)
+    local result = Citizen.Await(bypass.p)
+    bypass = nil
+    NUI.send('bypass', { on = false })
+    NUI.focus(false)
+    if result == 'solved' then return true end
+    if result == 'abort' then
+        lib.callback.await('blaze_radio:sabotage:fail', false, 'abort')
+        notify(('You backed off. Lay low for %d min.'):format(math.ceil(((SB.Puzzle or {}).FailCooldown or 300) / 60)), 'inform')
+    elseif result == 'timeout' then
+        lib.callback.await('blaze_radio:sabotage:fail', false, 'timeout')
+        notify('Too slow. The tamper alarm went off.', 'error')
+    else
+        notify('Locked out. The tamper alarm went off.', 'error')
+    end
+    return false
+end
+Radio.bypassGuess = function(guess) return lib.callback.await('blaze_radio:sabotage:guess', false, guess) end
+Radio.bypassRoute = function(rots) return lib.callback.await('blaze_radio:sabotage:route', false, rots) end
+Radio.bypassEnd = function(result) if bypass then bypass.p:resolve(result) end end
+
 local function sabotage(t)
     local ok, err = lib.callback.await('blaze_radio:sabotage:can', false, t.key)
     if not ok then return notify(err or 'You can\'t do that.', 'error') end
@@ -502,10 +531,16 @@ local function sabotage(t)
     if lib.requestAnimDict(WORK.dict, 1000) then
         TaskPlayAnim(ped, WORK.dict, WORK.clip, 3.0, 3.0, -1, 1, 0.0, false, false, false)
     end
-    local passed = lib.skillCheck(SB.SkillCheck or { 'easy', 'medium', 'hard' }, SB.SkillKeys)
+    local passed
+    if (SB.Puzzle or {}).Enabled ~= false then
+        passed = Radio.panelBypass(t)
+    else
+        passed = lib.skillCheck(SB.SkillCheck or { 'easy', 'medium', 'hard' }, SB.SkillKeys)
+        if not passed then notify('You slipped. The panel is still locked.', 'error') end
+    end
     if not passed then
         StopAnimTask(ped, WORK.dict, WORK.clip, -2.0)
-        return notify('You slipped. The panel is still locked.', 'error')
+        return
     end
     local finished = lib.progressBar({
         duration = SB.Time or 12000, label = 'Cutting the feed lines...', useWhileDead = false, canCancel = true,
@@ -601,7 +636,8 @@ RegisterNetEvent('QBCore:Client:OnPlayerLoaded', refreshAdmin)
 -- alert for AlertJobs when a tower goes down
 RegisterNetEvent('blaze_radio:client:towerAlert', function(data)
     if type(data) ~= 'table' or not data.coords then return end
-    lib.notify({ title = 'Tower alarm', description = ('Tampering alarm: "%s" just went offline.'):format(data.label or 'a radio tower'), type = 'error', duration = 10000 })
+    lib.notify({ title = 'Tower alarm', description = data.tamper and ('Tamper alarm: someone tried to break into "%s".'):format(data.label or 'a radio tower')
+        or ('Tampering alarm: "%s" just went offline.'):format(data.label or 'a radio tower'), type = 'error', duration = 10000 })
     local b = SB.AlertBlip or {}
     local blip = AddBlipForCoord(data.coords.x, data.coords.y, data.coords.z)
     SetBlipSprite(blip, b.sprite or 459)

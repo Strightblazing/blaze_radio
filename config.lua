@@ -291,8 +291,22 @@ Config.Sabotage = {
     Duration = 600,                  -- seconds the tower is down
     Cooldown = 1800,                 -- seconds after it comes back before it can be hit again
     PlayerCooldown = 900,            -- seconds between sabotages by the same player
-    Time = 12000,                    -- ms of work after the skill check
-    SkillCheck = { 'easy', 'medium', 'medium', 'hard' },
+    Time = 12000,                    -- ms of cutting after the panel is beaten
+    -- Panel bypass mini-game (the server makes the puzzle and checks every answer)
+    --   1: crack the access code: every digit different, ● = right digit right spot, ○ = right digit wrong spot
+    --   2: reroute the feed: turn wire pieces so the tower feed reaches the dummy load
+    Puzzle = {
+        Enabled = true,              -- false = the old ox_lib skill check (SkillCheck / SkillKeys below)
+        CodeLength = 4,              -- digits (3-6)
+        CodeTries = 7,
+        CodeTime = 90,               -- seconds for the code
+        GridSize = 5,                -- 4-7 pieces across
+        GridTime = 45,               -- seconds for the wiring
+        Decoys = 35,                 -- % of spare pieces that are T-pieces (more = harder)
+        FailCooldown = 300,          -- seconds a failed or abandoned attempt locks the player out
+        FailAlarm = true,            -- failing (not backing off) trips the tamper alarm for AlertJobs
+    },
+    SkillCheck = { 'easy', 'medium', 'medium', 'hard' }, -- only when Puzzle.Enabled = false
     SkillKeys = { 'w', 'a', 's', 'd' },
     TargetDistance = 2.5,
     AlertJobs = { 'leo' },           -- get an alert and a blip when a tower goes down (nil = nobody)

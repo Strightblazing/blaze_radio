@@ -768,3 +768,69 @@ body.list-only .list-edit { z-index: 13; }
 .radio.open { visibility: visible; transition: transform .34s cubic-bezier(.2, .8, .25, 1), visibility 0s; }
 .radio:not(.open) *, .radio:not(.open) *::before, .radio:not(.open) *::after { animation-play-state: paused !important; }
 body.layout .radio { transition: none; }
+
+/* ---------------- Tower sabotage: panel bypass mini-game ---------------- */
+.bypass { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.7)); z-index: 30; font-family: var(--f-ui); }
+.bypass.hidden { display: none; }
+.bp-panel { width: 640px; padding: 18px 22px 14px; border-radius: 12px; background: linear-gradient(#1a1712, #100e0b); border: 1px solid #4a3a1e; box-shadow: 0 0 0 4px #0b0a08, 0 30px 80px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,200,120,.08); color: #f3e6cf; }
+.bp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.bp-brand { font-size: 13px; font-weight: 800; letter-spacing: 2.5px; color: #f1a33a; }
+.bp-brand span { display: block; margin-top: 3px; font-size: 18px; letter-spacing: .5px; color: #f3e6cf; }
+.bp-steps { display: flex; gap: 6px; }
+.bp-steps span { font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 4px 8px; border-radius: 4px; color: #7c6a4c; border: 1px solid #3a2f1c; }
+.bp-steps span.on { color: #1a1206; background: #f1a33a; border-color: #f1a33a; }
+.bp-steps span.done { color: #8fe3a8; border-color: #2f5a3a; }
+.bp-timer { position: relative; height: 22px; margin: 12px 0 14px; border-radius: 5px; background: #0a0907; border: 1px solid #3a2f1c; overflow: hidden; }
+.bp-timer i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #a8661a, #f1a33a); transition: width .25s linear; }
+.bp-timer.low i { background: linear-gradient(90deg, #8a1f17, #ef4b3a); }
+.bp-timer b { position: absolute; right: 8px; top: 2px; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; }
+.bp-stage { display: flex; gap: 18px; min-height: 330px; }
+.bp-stage.hidden { display: none; }
+.bp-left { flex: 0 0 270px; }
+.bp-right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.bp-slots { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.bp-slots div { width: 50px; height: 60px; border-radius: 7px; display: grid; place-items: center; font: 700 32px var(--f-ui); background: #0a0907; border: 2px solid #3a2f1c; color: #ffd48a; }
+.bp-slots div.cur { border-color: #f1a33a; box-shadow: 0 0 10px rgba(241,163,58,.35); }
+.bp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.bp-pad button { height: 44px; border-radius: 7px; border: 1px solid #4a3a1e; background: linear-gradient(#2a2318, #1c1810); color: #f3e6cf; font: 700 20px var(--f-ui); cursor: pointer; }
+.bp-pad button:hover { border-color: #f1a33a; }
+.bp-pad button:active, .bp-pad button.press { transform: translateY(1px); filter: brightness(1.3); }
+.bp-pad button.used { opacity: .3; }
+.bp-pad button.wide { font-size: 13px; letter-spacing: 1px; }
+.bp-pad button.go { background: linear-gradient(#c27a1f, #8f5612); border-color: #f1a33a; color: #1a1206; }
+.bp-help { margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: #a8977a; text-align: center; }
+.pg { font-size: 14px; }
+.pg.x { color: #8fe3a8; }
+.pg.n { color: #f1c25b; }
+.bp-log-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #7c6a4c; padding: 0 4px 6px; border-bottom: 1px solid #2e261a; }
+.bp-log { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 5px; padding-top: 8px; }
+.bp-log .row { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: #15120d; border: 1px solid #2a2217; animation: bpIn .25s ease-out; }
+.bp-log .row .g { font: 700 22px var(--f-ui); letter-spacing: 8px; color: #f3e6cf; }
+.bp-log .row .fb { display: flex; gap: 4px; font-size: 17px; }
+.bp-log .row .fb .none { color: #5a4c36; font-size: 12px; letter-spacing: 1px; }
+.bp-log .empty { color: #5a4c36; font-size: 13px; text-align: center; margin-top: 30px; }
+@keyframes bpIn { from { opacity: 0; transform: translateX(10px); } }
+.bp-grid-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; }
+.bp-grid { width: 330px; height: 330px; background: #0a0907; border: 1px solid #3a2f1c; border-radius: 8px; }
+.bp-grid .cell { cursor: pointer; }
+.bp-grid .cell rect { fill: #15120d; stroke: #241d13; }
+.bp-grid .cell:hover rect { fill: #201a12; }
+.bp-grid .cell .w { stroke: #5c4d35; stroke-width: 9; stroke-linecap: round; fill: none; }
+.bp-grid .cell .hub { fill: #5c4d35; }
+.bp-grid .cell.live .w { stroke: #f1a33a; filter: drop-shadow(0 0 4px rgba(241,163,58,.8)); }
+.bp-grid .cell.live .hub { fill: #f1a33a; }
+.bp-grid.done .cell.live .w { stroke: #8fe3a8; filter: drop-shadow(0 0 5px rgba(143,227,168,.9)); }
+.bp-grid.done .cell.live .hub { fill: #8fe3a8; }
+.bp-grid .spin { transition: transform .14s ease-out; }
+.bp-end { position: absolute; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #f1a33a; white-space: nowrap; }
+.bp-end.load { color: #8fe3a8; }
+.bp-msg { min-height: 22px; margin-top: 10px; text-align: center; font-size: 15px; font-weight: 700; color: #f1a33a; }
+.bp-msg.bad { color: #ef5a5a; }
+.bp-msg.good { color: #8fe3a8; }
+.bp-foot { margin-top: 6px; text-align: center; font-size: 11px; color: #6f5f45; }
+.bp-foot kbd { font: 700 10px var(--f-ui); padding: 0 4px; border-radius: 3px; border: 1px solid #4a3a1e; color: #c9b48f; }
+.bp-panel.shake { animation: bpShake .35s; }
+@keyframes bpShake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+#bp-route { flex-direction: column; align-items: center; gap: 4px; }
+#bp-route .bp-grid-wrap { flex: 0 0 auto; width: 100%; height: 336px; }
+@media (max-width: 760px) { .bp-panel { transform: scale(.85); } }

@@ -364,6 +364,11 @@ function post(name, data = {}) {
     }).catch(() => {});
 }
 
+// post and read the reply (NUI callbacks that answer: the tower mini-game)
+async function postJson(name, data = {}) {
+    try { const r = await post(name, data); return r ? await r.json() : null; } catch (e) { return null; }
+}
+
 /* ---------- radio tones (talk permit, busy, low battery, emergency) ---------- */
 function tone(kind) {
     const t = cfg.tones || {};
@@ -578,6 +583,168 @@ function showEmergency(data) {
     emergencyTimer = setTimeout(() => { ui.emergency = null; renderRx(); }, (Number(data.duration) || 60) * 1000 + 50);
     renderRx();
 }
+
+
+/* ---------------- Tower sabotage: panel bypass mini-game (server checks every answer) ---------------- */
+const BP = { on: false, stage: 0, len: 4, entry: '', busy: false, ends: 0, total: 1, timer: 0, grid: null, rots: [], escAt: 0, over: false };
+const BP_BASE = [0, 5, 3, 7]; // tile types: 1 straight, 2 corner, 3 tee (bits N1 E2 S4 W8)
+const bpRot = (m, r) => { r = ((r % 4) + 4) % 4; return ((m << r) | (m >> (4 - r))) & 15; };
+const BP_DIRS = [[1, -1, 0, 4], [2, 0, 1, 8], [4, 1, 0, 1], [8, 0, -1, 2]];
+
+function bpMsg(text, kind) { const m = $('bp-msg'); m.textContent = text || ''; m.className = 'bp-msg' + (kind ? ' ' + kind : ''); }
+function bpShake() { const p = document.querySelector('.bp-panel'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+function bpTimer(seconds) {
+    BP.total = seconds; BP.ends = Date.now() + seconds * 1000;
+    clearInterval(BP.timer);
+    const tick = () => {
+        const left = Math.max(0, BP.ends - Date.now());
+        $('bp-time-bar').style.width = (left / (BP.total * 1000) * 100) + '%';
+        const sec = Math.ceil(left / 1000);
+        $('bp-time').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+        $('bp-time-bar').parentElement.classList.toggle('low', left < 10000);
+        if (left <= 0 && !BP.over) bpFinish('timeout', 'Out of time. Tamper alarm!', 'bad');
+    };
+    tick(); BP.timer = setInterval(tick, 250);
+}
+function bpFinish(result, text, kind) {
+    if (BP.over) return;
+    BP.over = true; clearInterval(BP.timer);
+    bpMsg(text, kind);
+    if (kind === 'bad') { bpShake(); tone('lowbatt'); }
+    setTimeout(() => post('bypassEnd', { result }), result === 'abort' ? 50 : 1400);
+}
+
+function bypassOpen(d) {
+    Object.assign(BP, { on: true, stage: 1, len: d.length || 4, entry: '', busy: false, grid: null, over: false, escAt: 0 });
+    $('bp-site').textContent = d.label || 'Radio tower';
+    $('bp-s1').className = 'on'; $('bp-s2').className = '';
+    $('bp-code').classList.remove('hidden'); $('bp-route').classList.add('hidden');
+    $('bp-log').innerHTML = '<div class="empty">No attempts yet. Every guess tells you something.</div>';
+    $('bp-left').textContent = (d.tries || 7) + ' left';
+    const pad = $('bp-pad');
+    pad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button data-d="' + n + '">' + n + '</button>').join('')
+        + '<button class="wide" data-d="clr">CLEAR</button><button data-d="0">0</button><button class="wide go" data-d="ok">ENTER</button>';
+    bpSlots(); bpMsg('');
+    $('bypass').classList.remove('hidden');
+    bpTimer(d.time || 90);
+}
+function bypassClose() { BP.on = false; clearInterval(BP.timer); $('bypass').classList.add('hidden'); }
+
+function bpSlots() {
+    let h = '';
+    for (let i = 0; i < BP.len; i++) h += '<div class="' + (i === BP.entry.length ? 'cur' : '') + '">' + (BP.entry[i] ?? '') + '</div>';
+    $('bp-slots').innerHTML = h;
+    document.querySelectorAll('#bp-pad [data-d]').forEach((b) => b.classList.toggle('used', /\d/.test(b.dataset.d) && BP.entry.includes(b.dataset.d)));
+}
+function bpKey(k) {
+    if (!BP.on || BP.over || BP.stage !== 1 || BP.busy) return;
+    const btn = document.querySelector('#bp-pad [data-d="' + k + '"]');
+    if (btn) { btn.classList.add('press'); setTimeout(() => btn.classList.remove('press'), 90); }
+    click();
+    if (k === 'clr') BP.entry = '';
+    else if (k === 'back') BP.entry = BP.entry.slice(0, -1);
+    else if (k === 'ok') return bpGuess();
+    else if (BP.entry.length < BP.len) {
+        if (BP.entry.includes(k)) { bpMsg('Every digit is different.', 'bad'); return; }
+        BP.entry += k;
+    }
+    bpMsg(''); bpSlots();
+}
+async function bpGuess() {
+    if (BP.entry.length !== BP.len) { bpMsg('Enter ' + BP.len + ' digits.', 'bad'); return; }
+    const guess = BP.entry;
+    BP.busy = true;
+    const r = await postJson('bypassGuess', { guess });
+    BP.busy = false;
+    if (!BP.on || BP.over) return;
+    if (!r || r.invalid || r === 'ok') { bpMsg('The panel did not take that.', 'bad'); return; }
+    const log = $('bp-log');
+    if (log.querySelector('.empty')) log.innerHTML = '';
+    const pegs = '<b class="pg x">●</b>'.repeat(r.exact || 0) + '<b class="pg n">○</b>'.repeat(r.near || 0);
+    log.insertAdjacentHTML('afterbegin', '<div class="row"><span class="g">' + guess + '</span><span class="fb">' + (pegs || '<span class="none">NO MATCH</span>') + '</span></div>');
+    $('bp-left').textContent = (r.left ?? 0) + ' left';
+    BP.entry = ''; bpSlots();
+    if (r.solved && r.grid) { tone('tpt'); bpMsg('ACCESS GRANTED', 'good'); setTimeout(() => bpRouteStart(r.grid), 700); return; }
+    if (r.failed) return bpFinish('locked', (r.reason === 'timeout' ? 'Out of time.' : 'Locked out.') + (r.code ? ' Code was ' + r.code + '.' : '') + ' Tamper alarm!', 'bad');
+    bpMsg(r.exact || r.near ? '' : 'None of those digits.', '');
+}
+
+function bpRouteStart(g) {
+    BP.stage = 2; BP.grid = g; BP.rots = g.rots.slice(); BP.busy = false;
+    $('bp-s1').className = 'done'; $('bp-s2').className = 'on';
+    $('bp-code').classList.add('hidden'); $('bp-route').classList.remove('hidden');
+    bpMsg('');
+    const n = g.n, size = 330 / n, svg = $('bp-grid');
+    svg.setAttribute('viewBox', '0 0 330 330');
+    let h = '';
+    for (let i = 0; i < n * n; i++) {
+        const x = (i % n) * size, y = Math.floor(i / n) * size, m = BP_BASE[g.types[i]], c = size / 2;
+        const arm = (bit, ex, ey) => (m & bit) ? '<line class="w" x1="' + c + '" y1="' + c + '" x2="' + ex + '" y2="' + ey + '"/>' : '';
+        h += '<g class="cell" data-i="' + i + '" transform="translate(' + x + ' ' + y + ')"><rect x="1.5" y="1.5" width="' + (size - 3) + '" height="' + (size - 3) + '" rx="5"/>'
+            + '<g class="spin" style="transform-origin:' + c + 'px ' + c + 'px">' + arm(1, c, 0) + arm(2, size, c) + arm(4, c, size) + arm(8, 0, c)
+            + '<circle class="hub" cx="' + c + '" cy="' + c + '" r="6"/></g></g>';
+    }
+    svg.innerHTML = h;
+    const top = (r) => 'calc(50% - 165px + ' + ((r - 1) * size + size / 2 - 7) + 'px)';
+    $('bp-feed').style.cssText = 'right:calc(50% + 172px);top:' + top(g.feed);
+    $('bp-load').style.cssText = 'left:calc(50% + 172px);top:' + top(g.load);
+    svg.classList.remove('done');
+    bpPaint();
+    bpTimer(g.time || 45);
+}
+function bpPower() {
+    const g = BP.grid, n = g.n, mask = (i) => bpRot(BP_BASE[g.types[i]], BP.rots[i]);
+    const live = new Set(); let done = false;
+    const start = (g.feed - 1) * n;
+    if (!(mask(start) & 8)) return { live, done };
+    const stack = [start]; live.add(start);
+    while (stack.length) {
+        const i = stack.pop(), r = Math.floor(i / n), c = i % n, m = mask(i);
+        if (r === g.load - 1 && c === n - 1 && (m & 2)) done = true;
+        for (const [bit, dr, dc, opp] of BP_DIRS) {
+            const nr = r + dr, nc = c + dc, j = nr * n + nc;
+            if ((m & bit) && nr >= 0 && nr < n && nc >= 0 && nc < n && !live.has(j) && (mask(j) & opp)) { live.add(j); stack.push(j); }
+        }
+    }
+    return { live, done };
+}
+function bpPaint() {
+    const { live, done } = bpPower();
+    document.querySelectorAll('#bp-grid .cell').forEach((cell) => {
+        const i = Number(cell.dataset.i);
+        cell.classList.toggle('live', live.has(i));
+        cell.querySelector('.spin').style.transform = 'rotate(' + (BP.rots[i] * 90) + 'deg)';
+    });
+    return done;
+}
+async function bpTurn(i, dir) {
+    if (!BP.on || BP.over || BP.stage !== 2 || BP.busy) return;
+    BP.rots[i] = BP.rots[i] + dir; // keep counting (smooth spin); the server takes it mod 4
+    click();
+    if (!bpPaint()) return;
+    BP.busy = true;
+    const r = await postJson('bypassRoute', { rots: BP.rots.map((v) => ((v % 4) + 4) % 4) });
+    BP.busy = false;
+    if (r && r.ok) { $('bp-grid').classList.add('done'); $('bp-s2').className = 'done'; tone('tpt'); bpFinish('solved', 'FEED REROUTED. The tower is yours.', 'good'); }
+    else bpMsg('The controller rejected it.', 'bad');
+}
+$('bp-pad').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) bpKey(b.dataset.d); });
+$('bp-grid').addEventListener('click', (e) => { const c = e.target.closest('.cell'); if (c) bpTurn(Number(c.dataset.i), 1); });
+$('bp-grid').addEventListener('contextmenu', (e) => { e.preventDefault(); const c = e.target.closest('.cell'); if (c) bpTurn(Number(c.dataset.i), -1); });
+window.addEventListener('keydown', (e) => {
+    if (!BP.on) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.key === 'Escape') {
+        if (BP.over) return;
+        if (Date.now() - BP.escAt < 2500) return bpFinish('abort', 'Backing off...', '');
+        BP.escAt = Date.now(); bpMsg('Press Esc again to back off (lockout, no alarm).', 'bad'); return;
+    }
+    if (BP.stage !== 1) return;
+    if (/^[0-9]$/.test(e.key)) bpKey(e.key);
+    else if (e.key === 'Backspace') bpKey('back');
+    else if (e.key === 'Enter') bpKey('ok');
+    else if (e.key === 'Delete') bpKey('clr');
+}, true);
 
 /* ---------- click sound ---------- */
 const clickSrc = 'sounds/click.wav';
@@ -1834,6 +2001,9 @@ window.addEventListener('message', (event) => {
             break;
         case 'finder':
             renderFinder(data);
+            break;
+        case 'bypass':
+            if (data && data.on) bypassOpen(data); else bypassClose();
             break;
         case 'tone':
             if (data && data.kind) tone(data.kind);
