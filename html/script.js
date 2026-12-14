@@ -57,6 +57,46 @@ const TOUCH = {
 };
 const MODELS = { tx: Object.assign({ case: true }, TOUCH) };
 
+/* Photo cases (MENU > Settings > Case): a cut-out picture of the radio, keys placed over it.
+   Parts are in the picture's own pixels and fitted into the 330 x 870 radio box below.
+   Each has its own screen look (.model-rg / .model-lc in style.css) and its own screen width (tftW). */
+const PHOTO_CASES = {
+    rg: { // RG-4 rugged: wide colour screen, three soft keys, call keys, d-pad, P1 / P2
+        src: 'housings/case-rugged.webp', iw: 410, ih: 976, tftW: 260, soft: ['MENU', 'LIST'], softMid: 'PRESET', parts: {
+            screen: [68, 276, 280, 253, 14],
+            soft3: [73, 544, 87, 42, 9], zones: [168, 544, 83, 42, 9], soft1: [259, 544, 85, 42, 9], // Menu | Presets | List
+            x2: [73, 601, 74, 50, 9], x1: [274, 601, 70, 50, 9], // green = scan, red = back
+            up: [186, 597, 50, 30, 6], down: [186, 688, 50, 30, 6], left: [155, 630, 30, 54, 6], right: [237, 630, 30, 54, 6], ok: [188, 629, 47, 57, 10],
+            k1: [73, 663, 74, 50, 9], k2: [274, 663, 70, 50, 9], // P1 / P2 = presets 1 and 2 (hold to save)
+            chDown: [56, 93, 46, 78, 14], chUp: [102, 93, 45, 78, 14], // left knob: channel
+            volDown: [168, 76, 44, 100, 14], volUp: [212, 76, 44, 100, 14], // right knob: on / off / volume
+            emer: [171, 175, 67, 21, 7], // orange key on top
+            power: [5, 500, 24, 62, 6], // side key under the PTT
+        },
+    },
+    lc: { // LC-2 county: green monochrome LCD
+        src: 'housings/case-county.webp', iw: 378, ih: 972, tftW: 236, soft: ['LIST', 'SCAN'], parts: {
+            screen: [88, 573, 219, 111, 5],
+            soft1: [79, 712, 72, 43, 9], soft2: [245, 712, 73, 43, 9], // left soft = list, right soft = scan
+            up: [162, 715, 77, 45, 9], down: [160, 766, 79, 53, 9],
+            x1: [79, 765, 72, 54, 9], // house key: back / home
+            x4: [245, 765, 73, 54, 9], // list key: menu
+            chDown: [41, 214, 49, 78, 14], chUp: [90, 214, 49, 78, 14], // left knob: channel
+            volDown: [151, 193, 45, 104, 14], volUp: [196, 193, 46, 104, 14], // tall knob: on / off / volume
+            emer: [128, 296, 55, 20, 6], // orange key on top
+            power: [0, 585, 24, 60, 6], // side key under the PTT
+        },
+    },
+};
+for (const [name, c] of Object.entries(PHOTO_CASES)) {
+    const s = Math.min(330 / c.iw, 870 / c.ih);
+    const L = (330 - c.iw * s) / 2, T = 870 - c.ih * s;
+    const parts = { photo: c.src, tftW: c.tftW, soft: c.soft, softMid: c.softMid, box: [L, T, c.iw * s, c.ih * s] };
+    for (const [k, r] of Object.entries(c.parts)) parts[k] = [L + r[0] * s, T + r[1] * s, r[2] * s, r[3] * s, r[4] * s];
+    MODELS[name] = parts;
+}
+const CASE_MODEL = { rugged: 'rg', county: 'lc' }; // case setting -> model (black / lime = the TX-9)
+
 // The case's round emblem gets the Blaze Scriptworks flame </> pressed into it, in the case's own colour
 const loadImg = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 let caseUrl = null, casePromise = null;
@@ -278,14 +318,22 @@ function setLabel(text) {
 }
 const TFT_W = 200; // keep in step with .tft width in style.css
 function setModel(name) {
-    name = 'tx'; // one handheld (older saves may still say px6 / xg200 / px8)
+    if (!MODELS[name]) name = 'tx'; // older saves may still say px6 / xg200 / px8
     if (name === currentModel) return;
     currentModel = name;
     const parts = MODELS[name];
     el.radio.classList.remove(...[...el.radio.classList].filter((c) => c.startsWith('model-')));
-    el.radio.classList.add('model-' + name, parts.case ? 'model-case' : 'model-drawn');
+    el.radio.classList.add('model-' + name, parts.case ? 'model-case' : (parts.photo ? 'model-photo' : 'model-drawn'));
     const housing = $('housing');
-    if (parts.case) {
+    const soft = el.tft.querySelectorAll('.tft-soft > span');
+    soft[0].textContent = (parts.soft || ['LIST'])[0];
+    soft[soft.length - 1].textContent = (parts.soft || [, 'MENU'])[1];
+    if (parts.photo) {
+        const [L, T, W, H] = parts.box;
+        housing.style.left = L + 'px'; housing.style.top = T + 'px'; housing.style.width = W + 'px'; housing.style.height = H + 'px';
+        housing.src = parts.photo;
+    } else if (parts.case) {
+        housing.style.left = '';
         housing.style.width = CASE.w + 'px'; housing.style.height = CASE.h + 'px'; housing.style.top = CASE.top + 'px';
         housing.src = caseUrl || 'housings/case.webp';
         if (!caseUrl) buildCase().then(() => applyCaseColor()); else applyCaseColor();
@@ -301,15 +349,19 @@ function setModel(name) {
         node.style.width = `${r[2]}px`; node.style.height = `${r[3]}px`;
         node.style.borderRadius = `${r[4]}px`;
     });
-    // the screen is laid out at TFT_W px wide; scale it into this model's window (narrower = bigger text)
-    const sc = parts.screen[2] / TFT_W;
+    // the screen is laid out at TFT_W px wide (or the model's own tftW); scale it into this model's window
+    const tw = parts.tftW || TFT_W;
+    el.tft.style.width = tw + 'px';
+    const sc = parts.screen[2] / tw;
     el.tft.style.transform = `scale(${sc})`;
+    delete $('c-label').dataset.fit;
+    if (ui && ui.screen) setLabel(el.label.textContent);
     el.tft.style.height = `${parts.screen[3] / sc}px`;
 }
 setModel('tx');
 
 /* ---------- power-on boot screen ---------- */
-const MODEL_NAMES = { tx: 'TX-9' };
+const MODEL_NAMES = { tx: 'TX-9', rg: 'RG-4', lc: 'LC-2' };
 let bootTimers = [];
 let wasPowered = false;
 function playBoot() {
@@ -772,7 +824,7 @@ function memberById(id) {
 
 /* ---------- color screen ---------- */
 function renderScreen() {
-    setModel(ui.screen && ui.screen.model);
+    setModel(CASE_MODEL[display.case] || 'tx');
     const s = ui.screen;
     const on = !!s.power || ui.entry !== null || !!s.batteryDead;
     el.tft.classList.toggle('off', !on);
@@ -921,6 +973,8 @@ function tintCase(color) {
     });
 }
 function applyCaseColor() {
+    setModel(CASE_MODEL[display.case] || 'tx');
+    if (currentModel !== 'tx') return;
     const housing = $('housing');
     if (!housing || !caseUrl) return;
     const want = display.case;
@@ -931,7 +985,8 @@ function applyCaseColor() {
 function renderRx() {
     renderLed();
     const n = ui.hud.members.length;
-    el.softMid.textContent = ui.screen.power && n ? `${n} on channel` : '';
+    const fixedMid = MODELS[currentModel] && MODELS[currentModel].softMid; // a model with a middle soft key shows its name
+    el.softMid.textContent = fixedMid || (ui.screen.power && n ? `${n} on channel` : '');
     if (ui.entry !== null) { setBanner('entry', 'GO TO', `CH ${ui.entry}_`); return; }
     if (ui.flash) { setBanner('entry', ui.flash.tag, ui.flash.text); return; }
     if (ui.screen.batteryDead) { setBanner('err', '!', 'BATTERY DEAD · SWAP OR CHARGE'); return; }
@@ -1153,13 +1208,16 @@ function fitMenu() {
     const rows = [...view.querySelectorAll('.menu-item, .preset-row')].filter((r) => !r.classList.contains('hidden') && r.offsetParent !== null);
     if (rows.length) {
         const gap = 3;
-        const h = Math.max(24, Math.min(80, Math.floor((avail - gap * (rows.length - 1)) / rows.length)));
+        const small = currentModel === 'lc'; // the LC-2's LCD is short: smaller rows, the page scrolls
+        const h = Math.max(small ? 15 : 24, Math.min(80, Math.floor((avail - gap * (rows.length - 1)) / rows.length)));
         view.style.setProperty('--row-h', h + 'px');
-        view.style.setProperty("--row-f", Math.max(15, Math.min(24, Math.round(h * 0.36))) + "px");
+        view.style.setProperty("--row-f", (small ? Math.max(11, Math.min(14, Math.round(h * 0.7))) : Math.max(15, Math.min(24, Math.round(h * 0.36)))) + "px");
     } else {
         // form page: input + buttons (the channel page's number pad takes the rest)
         const pad = view.querySelector('.menu-pad');
-        const h = pad ? Math.max(30, Math.min(44, Math.floor(avail / 7))) : Math.max(32, Math.min(56, Math.floor(avail / 4)));
+        const padOn = pad && pad.offsetParent !== null;
+        const h = currentModel === 'lc' ? Math.max(20, Math.min(30, Math.floor(avail / 3)))
+            : padOn ? Math.max(26, Math.min(44, Math.floor(avail / 7))) : Math.max(32, Math.min(56, Math.floor(avail / 4)));
         view.style.setProperty('--row-h', h + 'px');
         view.style.setProperty('--row-f', Math.max(16, Math.min(22, Math.round(h * 0.42))) + 'px');
     }
@@ -1387,14 +1445,15 @@ function saveNick() {
 /* ---------- display: dark / light mode and 5 brightness steps (saved per player) ---------- */
 const BRIGHT = [0.45, 0.6, 0.75, 0.9, 1];
 const display = { mode: 'dark', brightness: 5, style: 'cards', case: 'black', rows: 0 }; // rows 0 = server default
-const CASE_COLORS = ['black', 'lime'];
+const CASE_COLORS = ['black', 'lime', 'rugged', 'county'];
+const CASE_LABELS = { black: 'TX-9 Black', lime: 'TX-9 Lime', rugged: 'RG-4 Rugged', county: 'LC-2 County' };
 function applyDisplay() {
     const tft = el.tft;
     tft.classList.toggle('light', display.mode === 'light');
-    tft.classList.toggle('cards', display.style === 'cards');
+    tft.classList.toggle('cards', display.style === 'cards' && !CASE_MODEL[display.case]); // photo cases have their own screen
     const cl = $('c-label'); if (cl) delete cl.dataset.fit; // re-measure after a style switch
     const sty = $('menu-style'); if (sty) sty.textContent = display.style === 'cards' ? 'Style: Cards' : 'Style: Classic';
-    const cs = $('menu-case'); if (cs) cs.textContent = display.case === 'lime' ? 'Case: Lime' : 'Case: Black';
+    const cs = $('menu-case'); if (cs) cs.textContent = 'Case: ' + (CASE_LABELS[display.case] || 'TX-9 Black');
     const qm = $('c-q-mode'); if (qm) qm.textContent = display.mode === 'light' ? 'Day' : 'Night';
     applyCaseColor();
     renderCards();
@@ -1600,6 +1659,7 @@ function pressKey(key) {
             if (!ui.screen.power) post('powerOn'); else flashBanner('PWR', 'Hold to turn off');
             break;
         case 'scan': post('scanToggle'); break;
+        case 'presets': if (!ui.menuOpen) openMenu(); showView('presets'); break;
         case 'home': if (ui.menuOpen) closeMenu(); else cancelEntry(); break;
         case 'back': // one step back: menu page -> menu -> closed; off the menu it clears a typed channel
             if (ui.menuOpen && menuView !== 'home') showView('home');

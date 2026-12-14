@@ -599,7 +599,8 @@ local KVP_DISPLAY = 'blaze_radio:display'
 local function loadDisplay()
     local ok, data = pcall(json.decode, GetResourceKvpString(KVP_DISPLAY) or '')
     if not ok or type(data) ~= 'table' then data = {} end
-    local case = (data.case == 'lime' or data.case == 'black') and data.case or nil
+    local CASES = { black = true, lime = true, rugged = true, county = true }
+    local case = CASES[data.case] and data.case or nil
     if not case then -- never picked one: the job's default (Config.CaseColor)
         local cc = Config.CaseColor or {}
         local job = (exports.qbx_core:GetPlayerData() or {}).job or {}
@@ -620,7 +621,7 @@ function Radio.saveDisplay(data)
         mode = data.mode == 'light' and 'light' or 'dark',
         brightness = math.max(1, math.min(5, math.floor(tonumber(data.brightness) or 5))),
         style = data.style == 'cards' and 'cards' or 'classic',
-        case = (data.case == 'lime') and 'lime' or 'black',
+        case = ({ lime = 'lime', rugged = 'rugged', county = 'county' })[data.case] or 'black',
         rows = math.max(0, math.min(30, math.floor(tonumber(data.rows) or 0))),
     }))
 end
