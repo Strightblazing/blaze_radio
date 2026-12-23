@@ -248,11 +248,12 @@ end
 pushScreenLater = pushScreen
 Radio.onBatteryChanged = function() NUI.send('screen', screenData()) end
 
+local hudHeld = {} -- scripts that hide the radio HUD for a moment
 local function pushHud()
     local ch = state.channel
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
     NUI.send('hud', {
-        visible = state.hudEnabled and ch ~= 0,
+        visible = state.hudEnabled and ch ~= 0 and next(hudHeld) == nil,
         listVisible = state.listVisible,
         channel = ch ~= 0 and Config.FormatChannel(ch) or '',
         label = ch ~= 0 and Config.ChannelLabel(ch) or '',
@@ -701,6 +702,16 @@ lib.addKeybind({
         end
     end,
 })
+
+-- Other scripts can hide the radio HUD for a while without touching the player's own setting:
+-- exports.blaze_radio:SetHudHidden(true) / exports.blaze_radio:SetHudHidden(false)
+exports('SetHudHidden', function(hidden)
+    hudHeld[GetInvokingResource() or '?'] = hidden == true or nil
+    pushHud()
+end)
+AddEventHandler('onClientResourceStop', function(res)
+    if hudHeld[res] then hudHeld[res] = nil pushHud() end
+end)
 
 RegisterCommand('radiohud', function()
     state.hudEnabled = not state.hudEnabled
