@@ -1517,7 +1517,7 @@ function renderHudInfo() {
     const s = Math.round(hudScale() * 100), rows = display.rows || ui.hud.maxRows || 10;
     $('le-size').value = s; $('le-size-v').textContent = s + '%';
     $('le-rows').value = rows; $('le-rows-v').textContent = rows;
-    $('le-show').checked = !!ui.hud.listVisible;
+    $('le-show').checked = !!ui.hud.listVisible && ui.hud.enabled !== false;
     placeListEdit();
 }
 $('le-size').addEventListener('input', (e) => {
@@ -1564,6 +1564,7 @@ function menuAction(btn) {
         case 'displayMode': setDisplay({ mode: display.mode === 'light' ? 'dark' : 'light' }); break;
         case 'screenStyle': setDisplay({ style: display.style === 'cards' ? 'classic' : 'cards' }); break;
         case 'listEdit': enterListEdit(); break;
+        case 'listToggle': post('toggleHud'); break;
         case 'caseColor': setDisplay({ case: CASE_COLORS[(CASE_COLORS.indexOf(display.case) + 1) % CASE_COLORS.length] }); break;
         case 'brighter': setDisplay({ brightness: display.brightness + 1 }); break;
         case 'dimmer': setDisplay({ brightness: display.brightness - 1 }); break;
@@ -1964,7 +1965,7 @@ window.addEventListener('message', (event) => {
             el.inNick.maxLength = cfg.maxNickname;
             el.inChannel.placeholder = `${cfg.minChannel}-${cfg.maxChannel}`;
             $('menu-talk').classList.toggle('hidden', !cfg.talkAnim);
-            $('menu-list').classList.toggle('hidden', cfg.radioList === false); // Config.RadioList
+            for (const id of ['menu-list', 'menu-listsw']) $(id).classList.toggle('hidden', cfg.radioList === false); // Config.RadioList
             document.body.classList.toggle('no-list', cfg.radioList === false);
             if (cfg.layout && typeof cfg.layout === 'object') {
                 ui.layout = { radio: cfg.layout.radio || null, hud: cfg.layout.hud || null };
@@ -2037,6 +2038,7 @@ window.addEventListener('message', (event) => {
                 ui.talkOrder = ui.talkOrder.filter((id) => ids.has(id));
             }
             for (const id of [...ui.staticLevels.keys()]) if (!ui.talking.has(id)) ui.staticLevels.delete(id);
+            $('menu-listsw').textContent = data.enabled === false ? 'Radio list: Off' : 'Radio list: On';
             renderHud();
             placeBox(el.hud, ui.layout.hud);
             renderRx();

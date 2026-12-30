@@ -254,6 +254,7 @@ local function pushHud()
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
     NUI.send('hud', {
         visible = Config.RadioList ~= false and state.hudEnabled and ch ~= 0 and next(hudHeld) == nil,
+        enabled = state.hudEnabled, -- the player's own on / off (MENU > Settings > Radio list)
         listVisible = state.listVisible,
         channel = ch ~= 0 and Config.FormatChannel(ch) or '',
         label = ch ~= 0 and Config.ChannelLabel(ch) or '',
@@ -460,7 +461,19 @@ end
 
 function Radio.toggleList()
     if Config.RadioList == false then return notify('The radio list is turned off on this server.', 'inform') end
+    if not state.hudEnabled then -- the whole list is off: LIST brings it back
+        state.listVisible = true
+        return Radio.toggleHud()
+    end
     state.listVisible = not state.listVisible
+    pushHud()
+end
+
+-- The whole radio list on / off, saved (MENU > Settings > Radio list and /radiohud)
+function Radio.toggleHud()
+    if Config.RadioList == false then return notify('The radio list is turned off on this server.', 'inform') end
+    state.hudEnabled = not state.hudEnabled
+    SetResourceKvpInt(KVP_HUD, state.hudEnabled and 1 or 2)
     pushHud()
 end
 
@@ -717,10 +730,8 @@ end)
 
 RegisterCommand('radiohud', function()
     if Config.RadioList == false then return notify('The radio list is turned off on this server.', 'inform') end
-    state.hudEnabled = not state.hudEnabled
-    SetResourceKvpInt(KVP_HUD, state.hudEnabled and 1 or 2)
-    notify(state.hudEnabled and 'Radio HUD shown.' or 'Radio HUD hidden.', 'inform')
-    pushHud()
+    Radio.toggleHud()
+    notify(state.hudEnabled and 'Radio list shown.' or 'Radio list hidden.', 'inform')
 end, false)
 
 ---------------------------------------------------------------------

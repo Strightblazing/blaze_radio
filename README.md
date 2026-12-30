@@ -13,6 +13,7 @@ Requires: `qbx_core`, `ox_lib`, `ox_inventory`, `ox_target`, `oxmysql`, `pma-voi
 - Power-on boot screen with a short chirp when the radio joins a channel from off.
 - Talking animation while push-to-talk is held. With Pazeee's [New Radio Emote Pack](https://forum.cfx.re/t/new-radio-emote-pack/5343290) (`Pazeee_NewRadioEmotes`) running, players pick one of its styles (handheld with the radio prop, shoulder mic, chest mic, earpiece, watch). Without it, players get the free walkie-talkie animation (`ultra@walkie_talkie`, streamed by scully_emotemenu and rpemotes) if a resource streams it, plus GTA's own styles that need nothing installed (handheld to mouth, handheld to ear, shoulder radio). The best one available is the default (`Config.TalkAnim.Default` / `FreeDefault`), and a style whose pack isn't running is hidden. Replaces pma-voice's own radio animation.
 - Defaults for players who have not picked yet: `Config.ScreenStyle` (Cards) and `Config.CaseColor` (per job: fire and EMS get lime).
+- Radio list on / off (MENU > Settings > Radio list, or `/radiohud`): hides or shows the whole member list outside the radio. Saved per player. The LIST key brings it back too.
 - Radio list editor (MENU > Radio list): opens right on the member list outside the radio. Drag it to move it, scroll on it or use the slider to resize it (50-150%), pick how many rows (3-30), show or hide it, Reset, Done. Saved per player.
 - Power button: the round key on the left of the top bezel. Tap to turn the radio on, hold to turn it off. Its LED ring follows the status LED (colour and blink) and the lit part of the ring is the battery left.
 - Channel list (CH tile or MENU > Channels): every channel you can join, with how many people are on each. Tap one to join it. Tap ☆ to favourite it (★ FAV tab), or tap the star next to the channel number on the home screen. Favourites are saved per character; the first time, your job's channels start starred. "Enter a number" at the bottom still lets you type any channel.
@@ -162,7 +163,7 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.ScreenStyle`: the screen style players start with (`cards` or `classic`). They can switch in MENU > Settings.
 - `Config.CaseColor`: the case players start with, per job name or Qbox type: `black` or `lime` (TX-9), `rugged` (RG-4) or `county` (LC-2). Fire and EMS get lime.
-- `Config.RadioList`: `false` turns off the radio list (the member box outside the radio) for everyone, along with MENU > Radio list and `/radiohud`.
+- `Config.RadioList`: `false` turns off the radio list (the member box outside the radio) for everyone, along with its menu entries and `/radiohud`.
 - `Config.MaxHudRows`: how many rows the member list outside the radio shows. Players can change theirs in MENU > Radio list.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 

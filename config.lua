@@ -42,7 +42,7 @@ Config.BlockedWords = {
 
 -- Radio list: the member box outside the radio (channel, who is on it, who is talking).
 -- false = nobody sees it, and MENU > Radio list and /radiohud are turned off with it.
--- true = shown, and each player can still hide theirs with /radiohud.
+-- true = shown, and each player can still hide theirs with MENU > Settings > Radio list or /radiohud.
 Config.RadioList = true
 
 -- Radio list: most member rows before "+N more"
