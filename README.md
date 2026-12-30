@@ -129,7 +129,7 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 | Orange top button | Emergency: alerts your channel with your call sign and location (30 s cooldown) |
 | `/radiobattery` | Your battery level (also on the screen) |
 | `/radioscan` (or MENU > Scan) | Turn scan on or off (saved). Scans your presets |
-| `/radiohud` | Show or hide the HUD (saved) |
+| `/radiohud` | Show or hide the radio list (saved). Off when `Config.RadioList = false` |
 | `/radiolayout` | Move and resize the radio and the member list: drag to move, scroll to resize (50 to 150%), **Reset** puts them back. Saved on your PC |
 | `/radiosignal` | Signal finder on or off (beeps, meter, sweep) |
 | `/radiosignal info` | Text report: your bars, linked tower, nearest tower and coordinates |
@@ -149,7 +149,7 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 - `Config.AgencyTags`: the agency shown on the radio's screen (zone line), by job.
 - `Config.Battery`: on or off, drain rates, warning levels, the spare item, swap time, and which vehicles charge (classes, spawn codes or any vehicle).
 - `Config.Emergency`: on or off, cooldown, how long the alert and blip last, the alert tone and the blip look.
-- `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume.
+- `Config.Tones`: talk-permit, busy and end-of-transmission tones, and their volume. `PmaVoiceClicks = false` (default) mutes pma-voice's own mic clicks so push-to-talk doesn't play two sounds; `true` leaves them alone. Restart the server after changing it.
 - `Config.Stations`: base stations (use and stay distance, room speaker range and volume, antenna range, charging, desk props).
 - `Config.Builder`: who can use `/radiochannels`. `Config.JobPresets`: default presets per job (easier in game).
 - `Config.Sabotage`: on or off, the item, who can't sabotage, how long a tower stays down, cooldowns, the panel bypass mini-game (`Puzzle`: code length and tries, grid size, time limits, fail lockout, tamper alarm) or the old skill check, who gets the alarm and who can repair.
@@ -162,6 +162,7 @@ Police = Qbox job type `leo` (police, bcso, sasp); EMS/fire = type `ems` (ambula
 - `Config.TalkAnim`: the talking animation on or off, whether to use Pazeee_NewRadioEmotes, the default style, the GTA-prop fallback, and `WeakSignal` (the Pazeee "bad signal" style played automatically at 1 bar). `Config.PazeeeStyles` lists the Pazeee styles and their prop placement.
 - `Config.ScreenStyle`: the screen style players start with (`cards` or `classic`). They can switch in MENU > Settings.
 - `Config.CaseColor`: the case players start with, per job name or Qbox type: `black` or `lime` (TX-9), `rugged` (RG-4) or `county` (LC-2). Fire and EMS get lime.
+- `Config.RadioList`: `false` turns off the radio list (the member box outside the radio) for everyone, along with MENU > Radio list and `/radiohud`.
 - `Config.MaxHudRows`: how many rows the member list outside the radio shows. Players can change theirs in MENU > Radio list.
 - `Config.RadioScale`: the handheld's starting size on screen. Players can change their own with `/radiolayout`.
 

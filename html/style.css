@@ -930,3 +930,4 @@ body.layout .radio { transition: none; }
 .model-lc .boot-glow { width: 90px; height: 90px; }
 .model-lc .boot-logo { font-size: 22px; }
 .model-photo #menu-style { display: none; } /* the photo cases have one screen layout each */
+.no-list #hud { display: none !important; } /* Config.RadioList = false: also while moving / resizing */

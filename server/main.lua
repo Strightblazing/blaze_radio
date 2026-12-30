@@ -1,6 +1,12 @@
 -- Blaze Radio - server
 -- The member list here is the source of truth: channel -> { [source] = { name, callsign } }
 
+-- pma-voice reads its click volumes when a player's client loads, so this covers everyone who joins from now on
+if Config.Tones and Config.Tones.PmaVoiceClicks == false then
+    SetConvarReplicated('voice_onClickVolume', '0')
+    SetConvarReplicated('voice_offClickVolume', '0')
+end
+
 local members = {}        -- [channel] = { [src] = { name = string, callsign = string } }
 
 -- For server/scan.lua: name + call sign of a member

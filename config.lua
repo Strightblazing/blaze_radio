@@ -40,7 +40,12 @@ Config.BlockedWords = {
     'nigger', 'nigga', 'faggot', 'retard', 'admin', 'staff',
 }
 
--- HUD: most member rows before "+N more"
+-- Radio list: the member box outside the radio (channel, who is on it, who is talking).
+-- false = nobody sees it, and MENU > Radio list and /radiohud are turned off with it.
+-- true = shown, and each player can still hide theirs with /radiohud.
+Config.RadioList = true
+
+-- Radio list: most member rows before "+N more"
 Config.MaxHudRows = 10
 
 -- Click sound volume for the handheld keys (0.0 - 1.0)
@@ -115,6 +120,10 @@ Config.Tones = {
     Busy = true,       -- "bonk" when you key up while someone else is talking
     EndOfTransmission = true, -- short chirp when someone else lets go of push-to-talk
     Volume = 0.25,
+    -- pma-voice plays its own mic clicks on push-to-talk, on top of the tones above (you hear two sounds).
+    -- false = mute pma-voice's clicks (sets voice_onClickVolume and voice_offClickVolume to 0), true = leave them alone.
+    -- Restart the server after changing this.
+    PmaVoiceClicks = false,
 }
 
 -- Talking animation while you hold push-to-talk (replaces pma-voice's own animation).

@@ -1964,6 +1964,8 @@ window.addEventListener('message', (event) => {
             el.inNick.maxLength = cfg.maxNickname;
             el.inChannel.placeholder = `${cfg.minChannel}-${cfg.maxChannel}`;
             $('menu-talk').classList.toggle('hidden', !cfg.talkAnim);
+            $('menu-list').classList.toggle('hidden', cfg.radioList === false); // Config.RadioList
+            document.body.classList.toggle('no-list', cfg.radioList === false);
             if (cfg.layout && typeof cfg.layout === 'object') {
                 ui.layout = { radio: cfg.layout.radio || null, hud: cfg.layout.hud || null };
             }

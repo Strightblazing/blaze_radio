@@ -253,7 +253,7 @@ local function pushHud()
     local ch = state.channel
     local cfg = ch ~= 0 and Config.GetChannel(ch) or nil
     NUI.send('hud', {
-        visible = state.hudEnabled and ch ~= 0 and next(hudHeld) == nil,
+        visible = Config.RadioList ~= false and state.hudEnabled and ch ~= 0 and next(hudHeld) == nil,
         listVisible = state.listVisible,
         channel = ch ~= 0 and Config.FormatChannel(ch) or '',
         label = ch ~= 0 and Config.ChannelLabel(ch) or '',
@@ -459,6 +459,7 @@ function Radio.changeVolume(dir)
 end
 
 function Radio.toggleList()
+    if Config.RadioList == false then return notify('The radio list is turned off on this server.', 'inform') end
     state.listVisible = not state.listVisible
     pushHud()
 end
@@ -662,6 +663,7 @@ function Radio.onNuiReady()
         openKey = Config.OpenKey,
         clickVolume = Config.ClickVolume,
         maxNickname = Config.NicknameMaxLength,
+        radioList = Config.RadioList ~= false,
         minChannel = Config.MinChannel,
         maxChannel = Config.MaxChannel,
         staticVolume = Config.Signal.StaticVolume,
@@ -714,6 +716,7 @@ AddEventHandler('onClientResourceStop', function(res)
 end)
 
 RegisterCommand('radiohud', function()
+    if Config.RadioList == false then return notify('The radio list is turned off on this server.', 'inform') end
     state.hudEnabled = not state.hudEnabled
     SetResourceKvpInt(KVP_HUD, state.hudEnabled and 1 or 2)
     notify(state.hudEnabled and 'Radio HUD shown.' or 'Radio HUD hidden.', 'inform')
